@@ -42,6 +42,8 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .bubble.tel{background:#2d2a3e;color:#fff}.bubble.tel::after{border-top-color:#2d2a3e}.bubble.tel .who{color:#cfc8e8}
 .bubble.me{background:#fff6e6}.bubble.me::after{display:none}
 #stage{touch-action:none}
+#lid{position:fixed;inset:0;background:#15131d;opacity:0;pointer-events:none}
+.pov #stage.shake{animation:none}
 .hudbtn.pov[aria-pressed="false"]{text-decoration:none}.hudbtn.pov[aria-pressed="true"]{background:var(--ink);color:#fff}
 .setrow+h1{margin-top:16px}.setrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:13px;font-weight:800}.setrow>span:first-child{min-width:4.5em;text-align:left}
 @media (max-width:480px){.hud{gap:5px}.meter{padding:5px 8px;gap:5px;min-width:70px}.playing #soundBtn,.playing #langBtn{display:none}}
@@ -171,6 +173,7 @@ body.nofuri rt{display:none}
 <body>
 <div id="stage"></div>
 <div class="pipframe" id="pipFrame" hidden><span id="pipLabel">📞 通話中</span></div>
+<div id="lid"></div>
 <div id="overlay"></div>
 <div class="hud">
   <button class="iconbtn" id="pauseBtn" aria-label="一時停止 / Pause" hidden>⏸</button>
@@ -578,7 +581,7 @@ function renderView(view,cam,look,x,y,w,h,zone,fresh=true){
 }
 // できあがった絵を画面に出す（描き直さない回は、前の絵をもう一度出すだけ）
 function output(view,x,y,w,h){
-  const q=QS[QL], o=M_OUT.uniforms; o.uEx.value=povHero&&'GH'.includes(moodNow)?.74:1; o.tC.value=view.main.texture; o.uAO.value=q.ao?1:0; o.tA.value=q.ao?view.ao2.texture:null; o.uBl.value=q.bloom?1:0; o.tB.value=q.bloom?view.b1.texture:null; o.tB2.value=q.bloom?view.c1.texture:null; o.uDf.value=q.dof?1:0; o.tF.value=q.dof?view.df.texture:null;
+  const q=QS[QL], o=M_OUT.uniforms; o.uVig.value=povHero&&dragging?2.1:1; o.uEx.value=povHero&&'GH'.includes(moodNow)?.74:1; o.tC.value=view.main.texture; o.uAO.value=q.ao?1:0; o.tA.value=q.ao?view.ao2.texture:null; o.uBl.value=q.bloom?1:0; o.tB.value=q.bloom?view.b1.texture:null; o.tB2.value=q.bloom?view.c1.texture:null; o.uDf.value=q.dof?1:0; o.tF.value=q.dof?view.df.texture:null;
   fsQuad.material=M_OUT; renderer.setRenderTarget(null); renderer.setViewport(x,y,w,h); renderer.setScissor(x,y,w,h); renderer.setScissorTest(true); renderer.render(fsScene,fsCam); renderer.setScissorTest(false);
 }
 const V_MAIN=new View(), V_PIP=new View(), V_PREV=new View(); V_MAIN.id='m'; V_PIP.id='p'; V_PREV.id='v';
@@ -1317,7 +1320,7 @@ function turnTo(p,ry,ms=320){ const c=p.rotation.y; const d=((ry-c+Math.PI)%(2*M
 function face(p,q){ return turnTo(p,Math.atan2(q.position.x-p.position.x,q.position.z-p.position.z)); }
 async function walk(p,x,z,speed=1.7){
   const dx=x-p.position.x, dz=z-p.position.z, dist=Math.hypot(dx,dz); if(dist<0.01) return;
-  await turnTo(p,Math.atan2(dx,dz)); p.walking=true;
+  await turnTo(p,Math.atan2(dx,dz)); p.dest=[x,z]; p.walking=true;
   const ms=dist/speed*1000; await all(tw(p.position,'x',x,ms),tw(p.position,'z',z,ms));
   p.walking=false; p.u.thL.rotation.x=p.u.thR.rotation.x=0; p.u.hips.position.y=0.85;
   if(!p.u.phone.visible){ p.u.armL.rotation.x=0; p.u.armR.rotation.x=0; }
@@ -1499,29 +1502,45 @@ function placeTags(){
 /* =========================================================
    ループ
    ========================================================= */
-// POVモード：主人公の目の位置にカメラを置く。話している相手を自然に見て、お辞儀や転倒では視線も一緒に動く
-let POV=store.get('skw-pov')==='1', STEPN=null, povHero=null, povHead=null, povTgt=null, povSun=0, povYaw=0, povPit=0, dragY=0, dragP=0, dragging=false;
-const povCamera=new THREE.PerspectiveCamera(56,1,0.06,60), povLook=new THREE.Vector3(), povAt=new THREE.Vector3(), povTo=new THREE.Vector3(); povCamera.layers.enable(1); povCamera.rotation.order='YXZ';
+// POVモード：主人公の目の位置にカメラを置く。
+// 画面酔いを防ぐため、カメラは場面の中では動かさない。向きや場所を変えるときは、まばたき（一瞬の暗転）で切り替える
+let POV=store.get('skw-pov')==='1', STEPN=null, povHero=null, povTgt=null, povSun=0, dragY=0, dragP=0, dragging=false;
+let povY=0, povPt=0, povWasY=0, povWasT=0, povCutT=0, povBlink=0, povDark=0;
+const povCamera=new THREE.PerspectiveCamera(56,1,0.06,60), povLook=new THREE.Vector3(), povAt=new THREE.Vector3(), povTo=new THREE.Vector3(), povWas=new THREE.Vector3(), povSee=new THREE.Vector3(); povCamera.layers.enable(1); povCamera.rotation.order='YXZ';
+const lidEl=document.getElementById('lid');
 const wrapA=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI, clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 const inPlay=()=>!pauseBtn.hidden;
-function povCam(){
+function lid(o,ms){ if(povDark===o) return; povDark=o; lidEl.style.transition=`opacity ${ms}ms linear`; lidEl.style.opacity=o; }
+function povOff(){ if(povHero){ povHero.u.head.visible=povHero.u.hips.visible=true; povHero=null; } povBlink=0; lid(0,0); }
+function povCam(now=performance.now()){
   const h=POV&&inPlay()&&CH?(CH.hero||P):null;
-  if(povHead&&(!h||!h.visible||povHead!==h.u.head)){ povHead.visible=true; povHead=null; povHero=null; }
-  if(!h||!h.visible) return null;
-  h.updateMatrixWorld(true); h.u.head.getWorldPosition(povTo);
-  const jump=povHero!==h||povTo.distanceTo(povAt)>1.2; povHero=h; povHead=h.u.head; povHead.visible=false; povAt.copy(povTo);
-  if(SPEAKER&&SPEAKER!==h&&SPEAKER.visible) povTgt=SPEAKER; if(jump&&!SPEAKER) povTgt=STEPN;
-  let ty=0, tp=.1; const g=povTgt;
-  if(g&&g!==h&&g.visible&&!h.walking&&!(pip&&g===pip.actor)){ g.u.head.getWorldPosition(povTo); const dx=povTo.x-povAt.x, dz=povTo.z-povAt.z, d=Math.hypot(dx,dz);
-    if(d<7&&d>.2){ const a=wrapA(Math.atan2(dx,dz)-h.rotation.y); if(Math.abs(a)<2.3){ ty=clampN(a,-1.5,1.5); tp=clampN(Math.atan2(povAt.y-povTo.y+.12,d),-.45,.6); } } }
-  if(jump){ povYaw=ty; povPit=tp; dragY=dragP=0; povSun=Math.round((h.rotation.y+ty)*4)/4; } else { povYaw+=(ty-povYaw)*.09; povPit+=(tp-povPit)*.09; if(!dragging){ dragY*=.96; dragP*=.96; if(Math.abs(dragY)+Math.abs(dragP)<.002) dragY=dragP=0; } }
-  const yaw=h.rotation.y+povYaw+dragY, pit=clampN(povPit+dragP+h.u.torso.rotation.x*.75+h.u.head.rotation.x*.6+h.rotation.x,-1.45,1.3), c=povCamera, w=innerWidth, H=innerHeight;
-  c.position.set(povAt.x+Math.sin(yaw)*.05,povAt.y+.02,povAt.z+Math.cos(yaw)*.05); c.rotation.set(-pit,yaw+Math.PI,0);
-  if(c.aspect!==w/H||c.userData.h!==H){ c.userData.h=H; c.aspect=w/H; c.fov=portrait()?66:52; c.userData.o=null; }
-  { const o=Math.max(portrait()?.1:.06,panUp); if(c.userData.o!==o){ c.userData.o=o; c.setViewOffset(w,H,0,H*o,w,H); c.updateProjectionMatrix(); } }
+  if(povHero&&povHero!==h) povOff();
+  if(!h||!h.visible){ if(povHero) povOff(); return null; }
+  const first=povHero!==h; povHero=h; h.u.head.visible=false;
+  if(SPEAKER&&SPEAKER!==h&&SPEAKER.visible) povTgt=SPEAKER;
+  // 目の位置：体の揺れやお辞儀は使わず、足元の場所と「立つ・座る」だけで決める。歩くときは行き先に先回りする
+  const sit=h.u.thL.rotation.x<-1&&h.u.thR.rotation.x<-1, d=h.walking&&h.dest, bx=d?d[0]:h.position.x, bz=d?d[1]:h.position.z, down=h.rotation.x<-.08, bowing=h.u.torso.rotation.x>.1;
+  povTo.set(bx,sit?1.34:1.67,bz);
+  let yaw=h.rotation.y, pit=.1; const g=povTgt;
+  if(g&&g!==h&&g.visible&&!(pip&&g===pip.actor)){ const gx=g.walking&&g.dest?g.dest[0]:g.position.x, gz=g.walking&&g.dest?g.dest[1]:g.position.z, dx=gx-bx, dz=gz-bz, D2=Math.hypot(dx,dz);
+    if(D2<7&&D2>.2){ const a=wrapA(Math.atan2(dx,dz)-yaw); if(Math.abs(a)<2.3){ yaw+=clampN(a,-1.5,1.5); pit=clampN(Math.atan2(povTo.y-(g.u.thL.rotation.x<-1?1.34:1.67)+.12,D2),-.3,.45); } } }
+  // 目標が落ち着いてから、しかも視界から外れそうなときだけ切り替える
+  if(Math.abs(wrapA(yaw-povWasY))>.01||povTo.distanceTo(povWas)>.02){ povWasY=yaw; povWas.copy(povTo); povWasT=now; }
+  const off=povTo.distanceTo(povAt)>.22||Math.abs(wrapA(yaw-povY))>(portrait()?.24:.4);
+  const cut=()=>{ povAt.copy(povTo); povY=yaw; povPt=pit; povSun=Math.round(yaw*4)/4; dragY=dragP=0; dragging=false; povCutT=now; };
+  if(first){ cut(); povBlink=0; lid(1,0); requestAnimationFrame(()=>lid(0,260)); }
+  else if(down) lid(.94,700);   // 倒れるときは回さず、ゆっくり暗くする
+  else if(povBlink){ if(now-povBlink>110){ cut(); povBlink=0; lid(0,220); } }
+  else { lid(bowing?.38:0,280); if(off&&!dragging&&now-povWasT>90&&now-povCutT>700){ povBlink=now; lid(1,90); } }
+  // 自分の体は、カメラと同じ場所にいるときだけ見せる
+  h.u.hips.visible=!h.walking&&!down&&!bowing&&Math.hypot(h.position.x-povAt.x,h.position.z-povAt.z)<.15&&Math.abs(wrapA(h.rotation.y-povY))<1.6;
+  const c=povCamera, w=innerWidth, H=innerHeight, Y=povY+dragY;
+  c.position.set(povAt.x+Math.sin(povY)*.05,povAt.y,povAt.z+Math.cos(povY)*.05); c.rotation.set(-clampN(povPt+dragP,-1,1),Y+Math.PI,0);
+  // 選択肢が出ても画面をずらさなくて済むよう、はじめから人物を少し上に置く
+  if(c.aspect!==w/H||c.userData.h!==H){ c.userData.h=H; c.aspect=w/H; c.fov=portrait()?66:52; c.setViewOffset(w,H,0,H*(portrait()?.2:.17),w,H); c.updateProjectionMatrix(); }
   c.updateMatrixWorld(); povLook.set(0,0,-2).applyMatrix4(c.matrixWorld); return c;
 }
-function setPov(on){ POV=on; store.set('skw-pov',on?'1':'0'); povHero=null; povBtn.setAttribute('aria-pressed',on); document.querySelectorAll('[data-pov]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.pov==='1')===on)); applyLangUI(); }
+function setPov(on){ POV=on; store.set('skw-pov',on?'1':'0'); povOff(); document.body.classList.toggle('pov',on); povBtn.setAttribute('aria-pressed',on); document.querySelectorAll('[data-pov]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.pov==='1')===on)); applyLangUI(); }
 // 指やマウスで引っぱると、まわりを見回せる（動かさなければ、いつものタップ＝セリフを進める）
 { let sx=0,sy=0,oy=0,op=0,mv=false;
   stage.addEventListener('pointerdown',e=>{ if(!POV||!povHero) return; dragging=true; mv=false; sx=e.clientX; sy=e.clientY; oy=dragY; op=dragP; try{ stage.setPointerCapture(e.pointerId); }catch(_){} });
@@ -1556,11 +1575,11 @@ function loop(now){
   const w=innerWidth,h=innerHeight, menu=!screenEl.hidden;
   camera.lookAt(camLook); panStep(menu);
   // メニューの後ろは止めておく。会話を読んでいる間（カメラが止まっている間）は1秒30コマにする
-  const pov=!menu&&povCam(), vc=pov||camera, moved=vc.position.distanceToSquared(lastP)+lastQ.angleTo(vc.quaternion)>1e-5||w!==lastW||h!==lastH; let draw;
+  const pov=!menu&&povCam(now), vc=pov||camera, moved=vc.position.distanceToSquared(lastP)+lastQ.angleTo(vc.quaternion)>1e-5||w!==lastW||h!==lastH; let draw;
   if(menu){ draw=!SPIN&&(!menuWas||now-menuT>1500||w!==lastW||h!==lastH); if(draw) menuT=now; if(SPIN) renderPreview(); }
   else draw=moved||QL===3||now-drawT>28; menuWas=menu;
   if(draw){ drawT=now; lastP.copy(vc.position); lastQ.copy(vc.quaternion); lastW=w; lastH=h;
-    if(pov) renderView(V_MAIN,pov,povLook,0,0,w,h,zoneAt(povHero.position.x,povHero.position.z)); else renderView(V_MAIN,camera,camLook,0,0,w,h);
+    if(pov) renderView(V_MAIN,pov,povLook,0,0,w,h,zoneAt(povCamera.position.x,povCamera.position.z)); else renderView(V_MAIN,camera,camLook,0,0,w,h);
     if(pip){ const r=pipRect(); cam2.aspect=r.w/r.h; cam2.updateProjectionMatrix(); cam2.lookAt(pipLook);
       renderView(V_PIP,cam2,pipLook,r.x,h-r.y-r.h,r.w,r.h,undefined,QL===3||pipKey!==pip.key||pipN++%3===0); pipKey=pip.key;
       Object.assign(pipFrame.style,{left:(r.x-3)+'px',top:(r.y-3)+'px',width:r.w+'px',height:r.h+'px'}); } else pipKey=''; }
@@ -4270,7 +4289,7 @@ function abortPlay(){
   hintEl.style.opacity=0; captionEl.style.opacity=0; banner.style.opacity=0;
   hidePanel(); setPip(null); setPlaying(false);
 }
-function setPlaying(on){ pauseBtn.hidden=povBtn.hidden=!on; document.body.classList.toggle('playing',on); STEPN=povTgt=null; if(!on&&povHead){ povHead.visible=true; povHead=povHero=null; } }
+function setPlaying(on){ pauseBtn.hidden=povBtn.hidden=!on; document.body.classList.toggle('playing',on); STEPN=povTgt=null; if(!on) povOff(); document.body.classList.toggle('pov',POV); }
 function pauseMenu(){
   const back=rerender;
   try{ speechSynthesis.pause(); }catch(e){}
@@ -4294,7 +4313,7 @@ async function play(ch){
   const n=ch.steps.length;
   for(let i=0;i<n;i++){
     const st=ch.steps[i]; stepPill.textContent=`${chapLabel(ch)}  Q${i+1}/${n}`;
-    STEPN=povTgt=st.npc||null; povHero=null; applyState(stateOf(ch,st)); await camTo(st.cam,700);
+    STEPN=povTgt=st.npc||null; applyState(stateOf(ch,st)); await camTo(st.cam,700);
     const c=await ask(st,i,n);
     await c.act();
     const who=st.npc&&st.npc.visible?st.npc:(ch.hero||P);
