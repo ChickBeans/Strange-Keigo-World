@@ -1184,7 +1184,7 @@ function hairGeo(style,part){
     if(L&&a>1.05){ const f=smooth(1.05,1.3,a)*smooth(0.1,-0.75,d.y); o.y-=L*f; const back=smooth(1.7,2.7,a); const r=Math.hypot(d.x,d.z), t=smooth(-.2,-1,d.y); if(t>0){ const w=0.185-0.02*t, zz=0.2; o.x=o.x*(1-t)+Math.sin(phi)*w*t*(style==='bob'?1-0.12*t:1.02)*Math.min(1,r*3); o.z=o.z*(1-t)+(Math.cos(phi)*zz*Math.min(1,r*3)-0.015-0.035*back*(L>.3?1:0.2))*t; } }
   });
 }
-function person({suit,top=suit,legs=suit,skin='#f2c9a5',hair,tie,shirt='#ffffff',long=false,longer=false,hairLen,skirt=false,lip='#b5574b',apron,eye='#2a2523',name,nameEn,pitch,pitchMul=1,gender='male',grey=false}){
+function person({suit,top=suit,legs=suit,skin='#f2c9a5',hair,tie,shirt='#ffffff',long=false,longer=false,hairLen,skirt=false,lip='#b5574b',apron,eye='#2a2523',name,nameEn,pitch,pitchMul=1,gender='male',grey=false,face={},hs,build=1,tall=1,hat='#c0392b'}){
   // 角ばったポリゴンのまま、面をくっきり見せる
   const flat=(g,c,x,y,z,parent)=>{ if(g.index) g=g.toNonIndexed(); g.computeVertexNormals(); return mk(g,c,KD.MATTE,x,y,z,parent); };
   const box=(w,h,d,c,x,y,z,parent)=>flat(new THREE.BoxGeometry(w,h,d),c,x,y,z,parent), cyl=(rt,rb,h,c,x,y,z,seg,parent)=>flat(new THREE.CylinderGeometry(rt,rb,h,seg),c,x,y,z,parent);
@@ -1198,26 +1198,83 @@ function person({suit,top=suit,legs=suit,skin='#f2c9a5',hair,tie,shirt='#ffffff'
     box(skirt?0.11:0.14,0.43,skirt?0.12:0.16,skirt?skin:legs,0,-0.215,0,kn); box(0.15,0.07,0.26,'#2a2523',0,-0.43,0.05,kn); return [th,kn]; };
   const [thL,knL]=leg(0.11), [thR,knR]=leg(-0.11);
   const torso=new THREE.Group(); hips.add(torso);
-  box(0.48,0.62,0.27,top,0,0.31,0,torso);
-  box(0.15,0.36,0.01,shirt,0,0.42,0.136,torso);
-  if(tie) box(0.06,0.3,0.012,tie,0,0.4,0.143,torso);
+  const bz=0.135*(1+(build-1)*1.6);
+  box(0.48*build,0.62,bz*2,top,0,0.31,0,torso);
+  box(0.15,0.36,0.01,shirt,0,0.42,bz+0.001,torso);
+  if(tie) box(0.06,0.3,0.012,tie,0,0.4,bz+0.008,torso);
   if(apron){ box(0.42,0.56,0.012,apron,0,0.12,0.142,torso); box(0.3,0.03,0.012,'#f3e9d8',0,0.5,0.143,torso); }
   cyl(0.06,0.07,0.1,skin,0,0.66,0,6,torso);
   const head=new THREE.Group(); head.position.y=0.8; torso.add(head);
-  flat(new THREE.IcosahedronGeometry(0.16,1),skin,0,0,0,head);
+  const F={w:1,h:1,eye:'dot',es:1,ex:.06,ey:.01,brow:0,nose:0,mw:.06,my:-.07,...face}, dark=mixHex(skin,'#7a4a35',.35), hz=.145;
+  { const m=flat(new THREE.IcosahedronGeometry(0.16,1),skin,0,0,0,head); m.scale.set(F.w,F.h,1); }
+  const lump=(r,c,x,y,z,a,b,d)=>{ const m=flat(new THREE.IcosahedronGeometry(r,1),c,x,y,z,head); m.scale.set(a,b,d); return m; };
+  if(F.jaw) lump(.11,skin,0,-0.085*F.h,0.02,1.12*F.jaw,.68,1.02);                       // えら
+  if(F.cheek) for(const q of [-1,1]) lump(.07,skin,q*0.1*F.w,-0.062,0.05,1.05,.95,1.05);  // ふっくらした頬
+  if(F.ear) for(const q of [-1,1]) box(0.03,0.07*F.ear,0.045,skin,q*0.168*F.w,-0.01,0,head);
+  // 髪型
+  const hb=(w,h,d,x,y,z,c=hair)=>box(w*Math.max(1,F.w),h,d,c,x*Math.max(1,F.w),y,z,head), cone=(r,h,x,y,z,rx=0,rz=0,n=5)=>{ const m=cyl(0,r,h,hair,x,y,z,n,head); m.rotation.set(rx,0,rz); }, ball=(r,x,y,z,c=hair,d=1)=>flat(new THREE.IcosahedronGeometry(r,d),c,x,y,z,head);
+  const back=()=>hb(0.34,0.2,0.1,0,0.03,-0.13), top0=()=>hb(0.34,0.11,0.34,0,0.12,-0.01), sides=(h=.12,y=0,w=.05,d=.2)=>{ for(const q of [-1,1]) hb(w,h,d,q*0.165,y,-0.02); };
+  const HS={
+    side(){ hb(0.35,0.1,0.31,0,0.14,-0.03); const m=hb(0.23,0.07,0.05,0.06,0.105,0.145); m.rotation.z=-.18; hb(0.07,0.05,0.04,-0.135,0.115,0.14); back(); sides(.1,.03,.03); },
+    bald(){ for(const q of [-1,1]) hb(.045,.11,.2,q*.146,-.005,-.03); hb(0.32,0.12,0.05,0,-0.01,-0.15); },
+    comb(){ HS.bald(); for(let k=0;k<5;k++){ const y=.153*F.h-Math.abs(k-1.8)*.006; for(const q of [-1,0,1]){ const m=hb(0.1,0.012,0.017,q*.075,y-(q?.021:0),-0.07+k*.035); m.rotation.z=-q*.5; } } },
+    recede(){ hb(0.33,0.09,0.22,0,0.135,-0.07); hb(0.1,0.06,0.1,0,0.135,0.06); sides(.15,.03,.04,.22); back(); },
+    perm(){ for(const [x,y,z,r] of [[0,.17,.06,.085],[-.1,.15,.05,.08],[.1,.15,.05,.08],[-.15,.07,-.02,.08],[.15,.07,-.02,.08],[0,.19,-.05,.1],[-.1,.12,-.12,.1],[.1,.12,-.12,.1],[0,.02,-.15,.1],[-.14,-.02,-.08,.075],[.14,-.02,-.08,.075]]) ball(r,x*F.w,y,z,hair,0); },
+    punch(){ for(let a=0;a<3;a++) for(let k=-2;k<=2;k++) ball(.05,k*.065*F.w,.145+(a===1?.025:0)-Math.abs(k)*.012,.09-a*.1,hair,0); back(); sides(.12,.03,.04); },
+    afro(){ ball(.24,0,.13,-.1); },
+    spiky(){ hb(0.33,0.08,0.31,0,0.115,-0.015); back(); for(const [x,z,rx,rz] of [[-.11,.09,.5,.4],[0,.11,.6,0],[.11,.09,.5,-.4],[-.12,-.02,0,.5],[0,0,.1,.1],[.12,-.02,0,-.5],[-.07,-.12,-.5,.2],[.07,-.12,-.5,-.2]]) cone(.06,.15,x,.2,z,rx,rz); },
+    regent(){ hb(0.34,0.1,0.28,0,0.13,-0.04); hb(0.24,0.13,0.17,0,0.175,0.14); hb(0.2,0.05,0.05,0,0.2,0.235); back(); sides(.16,.03,.035,.24); },
+    bowl(){ hb(0.37,0.15,0.37,0,0.12,0); sides(.12,.02,.05,.3); hb(0.36,0.2,0.12,0,0.0,-0.13); },
+    bun(){ top0(); back(); ball(.085,0,.23,-.1); hb(0.09,0.03,0.09,0,0.175,-0.1,'#8a2f3c'); },
+    pony(){ hb(0.34,0.1,0.32,0,0.13,-0.02); const m=hb(0.26,0.06,0.05,-0.04,0.09,0.145); m.rotation.z=.16; back(); hb(0.07,0.06,0.06,0,0.08,-0.2,'#d9534f'); const t=hb(0.11,0.34,0.09,0,-0.1,-0.245); t.rotation.x=.18; },
+    twin(){ hb(0.34,0.11,0.33,0,0.125,-0.01); back(); for(const q of [-1,1]){ hb(0.05,0.05,0.05,q*0.19,0.08,-0.05,hat); const m=hb(0.09,0.34,0.1,q*0.235,-0.09,-0.05); m.rotation.z=q*.14; } },
+    bob(){ top0(); hb(0.37,0.32,0.13,0,-0.04,-0.12); for(const q of [-1,1]) hb(0.05,0.27,0.22,q*0.175,-0.04,-0.0); },
+    part(){ hb(0.35,0.09,0.31,0,0.14,-0.03); for(const q of [-1,1]){ const m=hb(0.17,0.055,0.05,q*0.095,0.105,0.14); m.rotation.z=-q*.35; hb(0.05,0.4,0.18,q*0.172,-0.1,-0.03); } hb(0.36,0.46,0.12,0,-0.1,-0.13); },
+    cap(){ hb(0.355,0.1,0.35,0,0.135,-0.01,hat); hb(0.26,0.05,0.26,0,0.2,-0.02,hat); hb(0.27,0.022,0.17,0,0.092,0.235,mixHex(hat,'#000000',.25)); hb(0.33,0.1,0.06,0,0.02,-0.15); sides(.09,.03,.03); },
+    flatcap(){ hb(0.36,0.075,0.36,0,0.125,0.0,hat); hb(0.3,0.05,0.28,0,0.175,-0.03,hat); hb(0.24,0.022,0.09,0,0.095,0.2,mixHex(hat,'#000000',.25)); hb(0.32,0.1,0.05,0,0.01,-0.15); sides(.1,.0,.035); },
+  };
+  if(hs) HS[hs]();
   // 超短い：頭のてっぺんにチョンと尖った髪を一本
-  if(hairLen==='buzz') cyl(0,0.045,0.13,hair,0,0.215,0.01,5,head);
-  else { box(0.34,0.11,0.34,hair,0,0.12,-0.01,head); box(0.34,0.2,0.1,hair,0,0.03,-0.13,head); }
+  else if(hairLen==='buzz') cyl(0,0.045,0.13,hair,0,0.215,0.01,5,head);
+  else { top0(); back(); }
   if(grey){ box(0.05,0.12,0.2,'#cfcfcf',0.165,0.0,-0.02,head); box(0.05,0.12,0.2,'#cfcfcf',-0.165,0.0,-0.02,head); }
   if(long) box(0.36,0.42,0.12,hair,0,-0.1,-0.13,head);
   if(longer){ box(0.38,0.66,0.13,hair,0,-0.22,-0.13,head); box(0.07,0.5,0.2,hair,0.17,-0.14,-0.02,head); box(0.07,0.5,0.2,hair,-0.17,-0.14,-0.02,head); box(0.3,0.06,0.06,hair,0.02,0.1,0.13,head); }
-  const eyes=[box(0.035,0.045,0.02,eye,0.06,0.01,0.145,head),box(0.035,0.045,0.02,eye,-0.06,0.01,0.145,head)];
-  const mouth=box(0.06,0.016,0.02,lip,0,-0.07,0.145,head);
+  if(F.band){ box(0.365,0.045,0.365,F.band,0,0.075,-0.005,head); const a=box(0.05,0.2,0.02,F.band,0.2,-0.02,0.02,head); a.rotation.z=.2; const b=box(0.05,0.14,0.02,F.band,0.215,0.01,-0.03,head); b.rotation.z=.5; }
+  // 目
+  const eyes=[1,-1].map(q=>{ const x=q*F.ex, y=F.ey, e=F.es; let m;
+    if(F.eye==='narrow') m=box(0.058*e,0.017,0.02,eye,x,y,hz,head);
+    else if(F.eye==='big'||F.eye==='sleepy'){ box(0.066*e,0.066*e,0.02,'#fbfaf6',x,y,hz-.004,head); m=box(0.036*e,0.05*e,0.02,eye,x-q*(F.cross||0),y-(F.eye==='sleepy'?.012:0),hz+.003,head); if(F.eye==='sleepy') box(0.07*e,0.034*e,0.026,dark,x,y+.019*e,hz-.001,head); }
+    else if(F.eye==='smile'){ m=new THREE.Group(); m.position.set(x,y,hz); head.add(m); for(const k of [-1,1]){ const b=box(0.034,0.014,0.02,eye,k*.014,0,0,m); b.rotation.z=-k*.6; } }
+    else if(F.eye==='tall') m=box(0.03*e,0.066*e,0.02,eye,x,y,hz,head);
+    else m=box(0.035*e,0.045*e,0.02,eye,x,y,hz,head);
+    if(F.slant) m.rotation.z=q*F.slant;
+    if(F.lash){ const l=box(0.056*e,0.013,0.024,'#231c1c',x+q*.008,y+.032*e,hz+.002,head); l.rotation.z=q*(F.lash>1?.3:.08); }
+    if(F.shadow) box(0.056,0.016,0.012,F.shadow,x,y+.04*e,hz-.002,head);
+    if(F.bag) box(0.05,0.012,0.012,dark,x,y-.04*e,hz-.004,head);
+    if(F.brow){ const b=box(0.064*(F.bw||1),0.016*F.brow,0.02,F.bc||hair,x+q*.004,y+.056+(F.by||0),hz-.002,head); b.rotation.z=q*(F.bs||0); }
+    if(F.blush){ const b=box(0.05,0.026,0.01,mixHex(skin,'#e0453a',F.blush),q*.096,-.04,.122,head); b.rotation.y=q*.55; }
+    return m; });
+  // 鼻・ひげ・しわ・ほくろ
+  if(F.nose){ const n=F.nose; box(0.026*n,0.036*n+.008,0.034*n,F.nc||mixHex(skin,'#a8583c',.22),0,-0.028,hz+.008*n,head); }
+  const hc=F.fc||hair;
+  if(F.beard==='mus'||F.beard==='full'){ for(const q of [-1,1]){ const m=box(0.058,0.022,0.026,hc,q*.026,F.my+.026,hz+.004,head); m.rotation.z=-q*.22; } }
+  if(F.beard==='full'){ box(0.2,0.075,0.12,hc,0,-0.128,0.066,head); for(const q of [-1,1]) box(0.035,0.12,0.09,hc,q*.13*F.w,-.075,.06,head); }
+  if(F.beard==='goat') box(0.056,0.05,0.04,hc,0,-0.122,0.112,head);
+  if(F.beard==='stub'){ lump(.1,mixHex(skin,'#4a4a50',.4),0,-0.1*F.h,0.045,1.08,.6,.9); box(0.09,0.012,0.012,mixHex(skin,'#4a4a50',.36),0,F.my+.026,hz-.001,head); }
+  if(F.wrinkle){ for(const q of [-1,1]){ const m=box(0.011,0.05,0.012,dark,q*.066,-.062,.132,head); m.rotation.z=q*.4; } }
+  if(F.mole) box(0.012,0.012,0.012,'#3a2a26',F.mole[0],F.mole[1],.14,head);
+  if(F.freckle) for(const q of [-1,1]) for(const [a,b] of [[.07,-.03],[.09,-.022],[.082,-.045]]) box(0.009,0.009,0.01,'#b9744f',q*a,b,.134,head);
+  if(F.earring) for(const q of [-1,1]) box(0.022,0.035,0.022,F.earring,q*.175*F.w,-.075,.01,head);
+  // メガネ
+  if(F.glass){ const g=F.gc||'#22242a', w=F.glass==='round'?.076:.084, h=F.glass==='round'?.07:.05, z=hz+.02;
+    for(const q of [-1,1]){ const x=q*.064; if(F.glass==='sun') box(.092,.056,.012,'#15161a',x,F.ey+.002,z,head); else { box(w,.009,.01,g,x,F.ey+h/2,z,head); box(w,.009,.01,g,x,F.ey-h/2,z,head); box(.009,h,.01,g,x-w/2,F.ey,z,head); box(.009,h,.01,g,x+w/2,F.ey,z,head); } box(.01,.014,.17,g,q*.158*Math.max(1,F.w),F.ey+.012,.075,head); box(.05,.012,.01,g,q*.135,F.ey+.012,z-.004,head); } box(.04,.01,.01,g,0,F.ey+.01,z,head); }
+  const mouth=box(F.mw,0.016,0.02,lip,F.mx||0,F.my,hz,head);
   const arm=(sx)=>{ const a=new THREE.Group(); a.position.set(sx,0.58,0); torso.add(a);
     box(0.12,0.31,0.14,top,0,-0.15,0,a); const el=new THREE.Group(); el.position.y=-0.3; a.add(el);
     box(0.11,0.3,0.13,top,0,-0.15,0,el);
     flat(new THREE.IcosahedronGeometry(0.06,0),skin,0,-0.33,0,el); return [a,el]; };
-  const [armL,elL]=arm(0.3), [armR,elR]=arm(-0.3);
+  const [armL,elL]=arm(0.24*build+0.06), [armR,elR]=arm(-0.24*build-0.06); p.scale.setScalar(tall);
   const ph=box(0.075,0.15,0.03,'#15151a',0,-0.36,0.06,elR); ph.visible=false;
   // 動かない部品は関節ごとに1つにまとめる
   { const keep=new Set([...eyes,mouth,ph]); p.traverse(g=>{ if(g.isGroup){ const l=g.children.filter(m=>m.isMesh&&!keep.has(m)); if(l.length>1) merge(l,g); } }); }
@@ -1251,18 +1308,44 @@ function wearLook(look){
   scene.remove(E); E=makeHero(look); ACTORS.E=E; E.visible=false; E.position.set(0,0,-30);
   CHAPTERS.forEach(c=>{ if(c.heroKey==='E') c.hero=E; });
 }
-const U=person({suit:'#7a9cc0',hair:'#4a3326',long:true,shirt:'#fdf3e7',name:'受付',nameEn:"Receptionist",gender:'female',pitch:1.45});
-const S=person({suit:'#3d3d45',hair:'#6b6b6b',tie:'#2e6fb5',name:'人事部 鈴木様',nameEn:"Suzuki-sama (HR)",gender:'male',pitch:0.75});
-const Y=person({suit:'#4a3f38',hair:'#2f2f2f',tie:'#7a3e9d',grey:true,name:'山田部長（あなたの上司）',nameEn:"Yamada (your manager)",gender:'male',pitch:0.62});
-const C=person({suit:'#27495e',hair:'#5a3b28',long:true,shirt:'#eef4f8',name:'みらい商事 佐藤様',nameEn:"Sato-sama (Mirai Trading)",gender:'female',pitch:1.25});
+const U=person({suit:'#7a9cc0',hair:'#4a3326',shirt:'#fdf3e7',name:'受付',nameEn:"Receptionist",gender:'female',pitch:1.45,hs:'part',face:{w:.96,eye:'tall',lash:1,brow:.7,bs:-.12,blush:.28,mw:.05},lip:'#d0606a',tall:.98});
+const S=person({suit:'#3d3d45',hair:'#6b6b6b',tie:'#2e6fb5',name:'人事部 鈴木様',nameEn:"Suzuki-sama (HR)",gender:'male',pitch:0.75,hs:'side',skin:'#ecc4a2',face:{w:.95,h:1.1,eye:'narrow',brow:.9,bs:.1,nose:1,glass:'square',wrinkle:1,ear:1}});
+const Y=person({suit:'#4a3f38',hair:'#2f2f2f',tie:'#7a3e9d',name:'山田部長（あなたの上司）',nameEn:"Yamada (your manager)",gender:'male',pitch:0.62,hs:'recede',skin:'#e6b48c',face:{w:1.06,jaw:1.25,eye:'dot',brow:1.9,bs:.1,by:-.004,nose:1.35,beard:'mus',ear:1.1},build:1.12});
+const C=person({suit:'#27495e',hair:'#5a3b28',shirt:'#eef4f8',name:'みらい商事 佐藤様',nameEn:"Sato-sama (Mirai Trading)",gender:'female',pitch:1.25,hs:'bun',skin:'#f7dcc6',face:{w:.93,h:1.06,eye:'dot',es:1.05,slant:.1,lash:1,brow:.8,bs:-.06,nose:.7,earring:'#d8b25a',mw:.055,mole:[.045,-.085]},lip:'#b8323f'});
 // 第6話：ロンドンの店のスタッフ（主人公）と、日本人のお客様
 let E=makeHero(SHOP_LOOK);
-const K=person({top:'#b5838d',legs:'#5d5466',hair:'#a3a3a3',long:true,shirt:'#f1e4e6',name:'お客様（日本からの観光客）',nameEn:"Customer (tourist from Japan)",gender:'female',pitch:1.2});
-const G=person({suit:'#3b4a5a',hair:'#1f1f1f',shirt:'#e9eef3',name:'お客様（ロンドン在住）',nameEn:"Customer (lives in London)",gender:'male',pitch:0.85});
+const K=person({top:'#b5838d',legs:'#5d5466',hair:'#a3a3a3',shirt:'#f1e4e6',name:'お客様（日本からの観光客）',nameEn:"Customer (tourist from Japan)",gender:'female',pitch:1.2,hs:'perm',skin:'#f0cdb0',face:{w:1.05,h:.96,cheek:1,eye:'smile',brow:.7,bs:-.2,nose:.9,glass:'round',gc:'#8c3b4a',wrinkle:1,blush:.25,ey:.005},build:1.1,tall:.95});
+const G=person({suit:'#3b4a5a',hair:'#1f1f1f',shirt:'#e9eef3',name:'お客様（ロンドン在住）',nameEn:"Customer (lives in London)",gender:'male',pitch:0.85,hs:'side',skin:'#d9a37a',face:{w:1,h:1.05,eye:'big',es:.85,brow:1.5,bs:.05,nose:1.2,beard:'full',ear:1},tall:1.04});
 const A=person({top:'#e8a87c',legs:'#3c4a6b',hair:'#3a2a20',long:true,shirt:'#fff3e6',name:'お客様',nameEn:"Customer",gender:'female',pitch:1.3});
 const B=person({top:'#6b7a5a',legs:'#4a4a4a',hair:'#8a8a8a',grey:true,shirt:'#e8e2d0',name:'お客様',nameEn:"Customer",gender:'male',pitch:0.7});
 const N=person({top:'#2f5d8a',legs:'#2b2b2b',hair:'#1c1c1c',shirt:'#f2f2f2',name:'お客様',nameEn:"Customer",gender:'male',pitch:0.95});
 const ACTORS={P,U,S,Y,C,E,K,G,A,B,N};
+// お客様は、話ごとに別の人（顔・髪型・体格・服）。セリフの声は A＝女性、B・N＝男性のまま
+const CAST={
+  restaurant:{ A:{hs:'pony',hair:'#4a2f20',top:'#e8a87c',face:{eye:'big',es:.95,lash:1,brow:.8,bs:-.1,freckle:1,mw:.055},lip:'#d8626a'},
+    N:{hs:'side',hair:'#2a211c',top:'#5b7fa3',skin:'#eec09a',face:{h:1.07,eye:'dot',brow:1.1,nose:1,glass:'round',ear:1},tall:1.03} },
+  pachinko:{ B:{hs:'comb',hair:'#8f8f8f',top:'#6d6a58',skin:'#dba67e',face:{w:1.05,eye:'sleepy',es:.95,brow:1.8,bs:.28,bc:'#77736c',nose:1.7,nc:'#c9694f',beard:'stub',wrinkle:1,ear:1.3},build:1.12},
+    N:{hs:'punch',hair:'#17151a',top:'#5a1f6e',legs:'#1b1b22',shirt:'#e8c34a',skin:'#d8a07a',face:{w:1.03,jaw:1.2,glass:'sun',brow:1.3,bs:.35,nose:1.2,beard:'goat',mw:.075},build:1.08} },
+  karaoke:{ A:{hs:'twin',hair:'#d9a94e',hat:'#ff5fa8',top:'#f08fb8',legs:'#3a2d4a',skin:'#e9b48c',face:{w:.97,eye:'big',es:1.15,lash:2,brow:.6,bs:-.1,bc:'#8a5a2a',shadow:'#b98ae0',blush:.5,mw:.045},lip:'#ff6f91',tall:.97},
+    N:{hs:'spiky',hair:'#8a4b1f',top:'#2c8f7b',face:{h:1.04,eye:'narrow',slant:.16,brow:1,bs:.2,nose:.9,earring:'#d9dde3',mw:.075,mx:.012},tall:1.03} },
+  netcafe:{ N:{hs:'bowl',hair:'#25211f',top:'#6a6f78',skin:'#f5dcc8',face:{w:1.03,h:1.02,eye:'sleepy',es:.9,ey:0,nose:.9,glass:'square',bag:1,mw:.045},build:.95},
+    B:{hs:'recede',hair:'#4a3a30',top:'#b5482f',skin:'#e8b28e',face:{w:1.08,h:.98,cheek:1,eye:'dot',es:.85,ex:.052,brow:1.7,bs:.32,nose:1.5,beard:'mus',mw:.08,ear:1.1},build:1.25,tall:.98} },
+  conbini:{ N:{hs:'cap',hair:'#2a2420',hat:'#2b3a8c',top:'#8a8f3a',skin:'#dfaa82',face:{h:1.04,eye:'narrow',brow:1.3,bs:.24,by:-.01,nose:1.1,beard:'stub',mw:.07,ear:1}} },
+  discount:{ B:{hs:'flatcap',hair:'#b9b9b9',hat:'#7a6240',top:'#6b7a5a',skin:'#e0ac86',face:{h:1.05,eye:'dot',es:.85,brow:2,bs:.3,bc:'#d8d8d8',nose:1.6,wrinkle:1,beard:'mus',fc:'#d8d8d8',ear:1.3},tall:.96},
+    N:{hs:'regent',hair:'#141318',top:'#1d1d24',legs:'#1d1d24',shirt:'#f04a3a',skin:'#e9b991',face:{jaw:1.1,eye:'narrow',slant:.26,brow:.8,bs:.42,bw:.8,nose:1,mw:.08,mx:-.01,ear:1},tall:1.05} },
+  izakaya:{ B:{hs:'bald',hair:'#8a8a8a',top:'#6b7a5a',skin:'#eaa885',face:{w:1.08,cheek:1,eye:'dot',es:.9,brow:2,bs:.25,bc:'#6d6d6d',nose:1.7,nc:'#d8574a',beard:'mus',blush:.6,band:'#c0392b',mw:.08,ear:1.2},build:1.2},
+    N:{hs:'spiky',hair:'#c98a2e',top:'#2f5d8a',skin:'#f3cdb0',face:{w:.97,eye:'big',es:1,brow:1,bs:-.18,bc:'#8a5a1e',nose:.8,blush:.5,mw:.07},tall:1.02},
+    A:{hs:'bob',hair:'#5a2418',top:'#e8a87c',skin:'#f6d3bb',face:{w:1.02,eye:'smile',brow:.8,bs:-.15,blush:.6,mw:.075,mole:[-.05,-.09]},lip:'#d23c4a',tall:.97} },
+};
+const CAST0={ A:{top:'#e8a87c',legs:'#3c4a6b',hair:'#3a2a20',shirt:'#fff3e6',hs:'part'}, B:{top:'#6b7a5a',legs:'#4a4a4a',hair:'#8a8a8a',shirt:'#e8e2d0',hs:'bald'}, N:{top:'#2f5d8a',legs:'#2b2b2b',hair:'#1c1c1c',shirt:'#f2f2f2'} };
+let castNow='';
+// 人物そのもの（A・B・N）は同じまま、体だけを作り替える
+function recast(id){
+  if(!CAST[id]||castNow===id) return; castNow=id;
+  for(const o of [bag,card,doc,gift,mop]) if(o.parent!==scene){ scene.add(o); o.visible=false; }
+  for(const k in CAST[id]){ const p=ACTORS[k], q=person({...CAST0[k],...CAST[id][k],name:p.name,nameEn:p.nameEn,pitch:p.pitch,pitchMul:p.pitchMul,gender:p.gender});
+    scene.remove(q); p.traverse(o=>{ if(o.isMesh) o.geometry.dispose(); }); p.clear(); for(const c of q.children.slice()) p.add(c); p.u=q.u; p.own=q.own; p.scale.copy(q.scale); }
+}
 // 見た目を変えたら主人公を作り直す（位置と向きは引き継ぐ）
 function rebuildHero(){
   const pos=P.position.clone(), ry=P.rotation.y, vis=P.visible;
@@ -1372,8 +1455,10 @@ function applyState(st){
 }
 
 // 居酒屋の団体の残り3人（ずっと座っている）
-[[12.2,-37.35,0,'#7a8c9e','#2b2b2b','#3a2a20'],[12.2,-35.85,Math.PI,'#9e6b6b','#3b3b3b','#1c1c1c'],[11.45,-36.6,Math.PI/2,'#5d7a5d','#2b2b2b','#5a4a3a']].forEach(([x,z,ry,top,legs,hair],i)=>{
-  const p=person({top,legs,hair,shirt:'#eeeeee',skin:'#f0b8a0'}); pose(p,{x,z,ry,sit:true}); p.u.head.rotation.z=[0.2,-0.15,0.25][i]; });
+[[12.2,-37.35,0,{hs:'afro',top:'#7a8c9e',legs:'#2b2b2b',hair:'#2a1d16',skin:'#d99f78',face:{h:1.05,eye:'smile',brow:1.2,bs:-.1,nose:1.3,beard:'goat',blush:.55,mw:.08},tall:1.03}],
+ [12.2,-35.85,Math.PI,{hs:'pony',top:'#9e6b6b',legs:'#3b3b3b',hair:'#1c1c1c',skin:'#f3cbb0',face:{eye:'narrow',lash:1,brow:.8,glass:'round',gc:'#b8323f',blush:.6},lip:'#c43c4c',tall:.97}],
+ [11.45,-36.6,Math.PI/2,{hs:'bowl',top:'#5d7a5d',legs:'#2b2b2b',hair:'#5a4a3a',skin:'#f0b8a0',face:{w:1.08,cheek:1,eye:'dot',es:.8,brow:1.5,bs:-.3,nose:1.2,blush:.6,mw:.04},build:1.25,tall:.96}]].forEach(([x,z,ry,o],i)=>{
+  const p=person({shirt:'#eeeeee',...o}); pose(p,{x,z,ry,sit:true}); p.u.head.rotation.z=[0.2,-0.15,0.1][i]; });
 
 /* =========================================================
    カメラ（メイン＋電話の小窓）
@@ -4337,7 +4422,7 @@ function pauseMenu(){
 }
 async function play(ch){
   abortPlay(); SPIN=false; resize(); setPlaying(true); screenEl.className='screen';
-  if(ch.look) wearLook(ch.look);
+  if(ch.look) wearLook(ch.look); recast(ch.id);
   CH=ch; MAD=0; HAPPY=0; setScore(50); log=[]; screenEl.hidden=true; rerender=null; setSign(...ch.sign);
   stepPill.innerHTML=`${chapLabel(ch)} ${LR(ch.title,ch.titleEn)}`;
   await ch.prelude();
