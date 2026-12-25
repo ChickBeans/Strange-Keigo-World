@@ -486,28 +486,30 @@ function bakeSets(){
   const Q={}; GLS.forEach(m=>{ if(m.parent===scene) (Q[zoneAt(m.position.x,m.position.z)]=Q[zoneAt(m.position.x,m.position.z)]||[]).push(m); }); for(const k in Q){ const m=merge(Q[k],scene,GLASS,false); m.receiveShadow=false; m.layers.set(1); m.userData.z=k; }
   for(const o of scene.children){ if(o.userData.z||o.isLight||!(o.isMesh||o.isGroup||o.isSprite)||!o.visible) continue; if(o.isMesh&&o.material===STD||o.material===FLOOR){ continue; } wp.setFromMatrixPosition(o.matrixWorld); o.userData.z=zoneAt(o.position.x,o.position.z); }
 }
+// 店の出入口：[中心x, 開く幅の半分, 枠の色, 外の景色]
+const DOORS={D:[.3,.95,'#7a5433','day'],E:[13,1.1,'#6b4226','day'],F:[-14,.95,'#d9a63a','night'],G:[-1.95,1.05,'#c59bff','night'],H:[11,.95,'#8a8f99','night'],I:[-14,.95,'#d5dadd','night'],J:[0,.95,'#d9b400','day'],K:[12.5,1.35,'#5a3a22','night'],L:[-3,.95,'#c9a478','day'],M:[14,.95,'#8a9aa3','day'],R:[-16.6,.95,'#3f8f6b','day']};
 // 部屋の手前と横の壁：内側からだけ見える一枚板（外側のカメラからは透ける）
 function frontWalls(){
   for(const k in ZONES){ const Z=ZONES[k]; if(!Z.ceil) continue; const [,x0,x1,z0,z1]=Z.ceil, w=x1-x0, d=z1-z0;
     const wc={A:'#f6efe4',B:'#f1f0ea',C:'#f6e9ef',D:'#f3ede2',E:'#f4ead8',F:'#2a2238',G:'#3a4766',H:'#5a606c',I:'#f4f7fa',J:'#2b2b2b',K:'#6b4f3a',L:'#f4f6f1',M:'#f1f0e9',N:'#efece3',R:'#f5f0e6'}[k];
     const wall=(W,x,z,ry,c=wc,kd=Z.wall,h=3.2,y=1.6)=>{ const g=new THREE.PlaneGeometry(W,h); g.rotateY(ry); mk(g,c,kd,x,y,z).userData.ceil=true; };
-    wall(w,(x0+x1)/2,z1,Math.PI); wall(d,x1,(z0+z1)/2,-Math.PI/2); if(k!=='A') wall(d,x0,(z0+z1)/2,Math.PI/2);
-    if('ABCDEILMR'.includes(k)){ const n=Math.max(1,Math.round(w/4.2)), ww=w/n*.62; for(let i=0;i<n;i++){ const x=x0+w*(i+.5)/n; wall(ww+.12,x,z1-.012,Math.PI,'#ffffff',KD.PLAIN,1.57,1.72); for(const q of [-1,1]) wall(ww/2-.03,x+q*ww/4,z1-.024,Math.PI,'#bfe3f5',KD.WINDOW,1.45,1.72); } } }
+    { const D=DOORS[k]; if(D){ const a=D[0]-D[1], b=D[0]+D[1]; wall(a-x0,(x0+a)/2,z1,Math.PI); wall(x1-b,(b+x1)/2,z1,Math.PI); wall(b-a,D[0],z1,Math.PI,wc,Z.wall,.92,2.74); } else wall(w,(x0+x1)/2,z1,Math.PI); } wall(d,x1,(z0+z1)/2,-Math.PI/2); if(k!=='A') wall(d,x0,(z0+z1)/2,Math.PI/2);
+    if('ABCDEILMR'.includes(k)){ const n=Math.max(1,Math.round(w/4.2)), ww=w/n*.62; for(let i=0;i<n;i++){ const x=x0+w*(i+.5)/n; if(DOORS[k]&&Math.abs(x-DOORS[k][0])<ww/2+DOORS[k][1]+.1) continue; wall(ww+.12,x,z1-.012,Math.PI,'#ffffff',KD.PLAIN,1.57,1.72); for(const q of [-1,1]) wall(ww/2-.03,x+q*ww/4,z1-.024,Math.PI,'#bfe3f5',KD.WINDOW,1.45,1.72); } } }
 }
-function povDecor(){ const R=Math.PI, z1=k=>ZONES[k].ceil[4]-.03, door=(x,z,c)=>{ for(const q of [-1,1]){ const g=new THREE.PlaneGeometry(.98,2.25); g.rotateY(R); mk(g,'#bfe3f5',KD.WINDOW,x+q*.5,1.14,z).userData.ceil=true; } const f=(w,h,X,y)=>{ const g=new THREE.PlaneGeometry(w,h); g.rotateY(R); mk(g,c,KD.PLAIN,X,y,z-.004).userData.ceil=true; }; f(.07,2.3,x,1.15); f(.07,2.3,x-1.02,1.15); f(.07,2.3,x+1.02,1.15); f(2.11,.09,x,2.32); };
+function povDecor(){ const R=Math.PI, z1=k=>ZONES[k].ceil[4]-.03;
   const pl=(k,s,w,h,x,y,bg,fg,o={})=>plate(s,w,h,x,y,z1(k),bg,fg,{ry:R,...o});
   // ドン・ストレンジ
-  { const z=z1('J'); door(0,z,'#d9b400'); const g=new THREE.PlaneGeometry(12.1,.9); g.rotateY(R); mk(g,'#e8b800',KD.PLAIN,0,2.75,z+.01).userData.ceil=true;
+  { const z=z1('J'); const g=new THREE.PlaneGeometry(12.1,.9); g.rotateY(R); mk(g,'#e8b800',KD.PLAIN,0,2.75,z+.01).userData.ceil=true;
     pl('J','ドン・ストレンジ',4.6,.62,0,2.76,'#111111','#ffd800',{lit:false,glow:.95,bd:'#e0242a'}); pl('J','安さ爆発中',2.2,.5,-4.4,2.76,'#e0242a','#ffffff'); pl('J','毎日お買得',2.2,.5,4.4,2.76,'#e0242a','#fff200');
     [[-4.7,'激安','#ffe100','#d8141c'],[-3.1,'大放出','#d8141c','#fff200'],[3.1,'早い者勝ち','#ffe100','#d8141c'],[4.7,'安すぎ注意','#1455c0','#ffffff']].forEach(([x,s,b,f])=>pl('J',s,1.3,1.0,x,1.55,b,f,{bd:f})); }
   { const z=z1('N'), f=(w,h,x,y,c,d=0,k=KD.PLAIN)=>{ const g=new THREE.PlaneGeometry(w,h); g.rotateY(R); mk(g,c,k,x,y,z-d).userData.ceil=true; }; f(1.12,2.26,-14,1.13,'#8f9aa1'); f(1.0,2.16,-14,1.1,'#e3ddcf',.004); f(.3,.7,-14,1.55,'#bcd3da',.008); f(.05,.16,-13.6,1.02,'#6a7178',.008,KD.METAL); } pl('N','スタッフオンリー',1.7,.3,-14,2.72,'#1f8a5a','#ffffff'); pl('N','忘れ物は ありませんか？',1.7,.7,-16.4,1.7,'#ffe15a','#c4202a');
-  door(-3,z1('L'),'#c9a478'); pl('L','出口　お大事に',2.2,.34,-3,2.74,'#3b8f7c','#ffffff'); door(14,z1('M'),'#8a9aa3'); pl('M','出入口 EXIT',2.0,.34,14,2.74,'#2f6fa8','#ffffff');
-  door(-16.6,z1('R'),'#3f8f6b'); pl('R','ありがとうございました',2.4,.34,-16.6,2.74,'#2f7a58','#fff7df');
+  pl('L','出口　お大事に',2.2,.34,-3,2.74,'#3b8f7c','#ffffff'); pl('M','出入口 EXIT',2.0,.34,14,2.74,'#2f6fa8','#ffffff');
+  pl('R','ありがとうございました',2.4,.34,-16.6,2.74,'#2f7a58','#fff7df');
   // コンビニ・カラオケ・ネットカフェ・パチンコ
-  door(-14,z1('I'),'#d5dadd'); pl('I','ありがとうございました',3.0,.34,-14,2.78,'#0b8a4c','#ffffff'); 
-  door(0,z1('G'),'#c59bff'); pl('G','またのご来店を！',2.6,.42,0,2.75,'#1b1238','#ff8fd0',{lit:false,glow:.95,bd:'#7fd8ff'}); pl('G','学割 30%OFF',1.5,1.0,-3.4,1.7,'#ffe15a','#c2187a'); pl('G','朝まで歌い放題',1.7,1.0,3.4,1.7,'#e84393','#ffffff');
-  door(14,z1('H'),'#8a8f99'); pl('H','出入口 EXIT',1.6,.36,14,2.72,'#20262f','#ffdf9e',{lit:false,glow:.9}); pl('H','ナイトパック 1,980円',1.9,1.0,10.8,1.7,'#24405e','#ffffff'); pl('H','シャワー無料',1.5,1.0,17.2,1.7,'#2f7d6b','#ffffff');
-  door(-14,z1('F'),'#d9a63a'); pl('F','本日も満員御礼',3.2,.46,-14,2.75,'#7a0f2a','#ffd76a',{lit:false,glow:.95,bd:'#ffd76a'}); pl('F','新台入替',1.7,1.1,-17.4,1.7,'#e0242a','#fff200',{lit:false,glow:.8}); pl('F','のめり込みに注意',1.9,.6,-10.6,1.7,'#f4efe4','#222222');
+  pl('I','ありがとうございました',3.0,.34,-14,2.78,'#0b8a4c','#ffffff'); 
+  pl('G','またのご来店を！',2.6,.42,-1.95,2.75,'#1b1238','#ff8fd0',{lit:false,glow:.95,bd:'#7fd8ff'}); pl('G','学割 30%OFF',1.5,1.0,.6,1.7,'#ffe15a','#c2187a'); pl('G','朝まで歌い放題',1.7,1.0,3.4,1.7,'#e84393','#ffffff');
+  pl('H','出入口 EXIT',1.6,.36,11,2.72,'#20262f','#ffdf9e',{lit:false,glow:.9}); pl('H','ナイトパック 1,980円',1.9,1.0,14.1,1.7,'#24405e','#ffffff'); pl('H','シャワー無料',1.5,1.0,17.2,1.7,'#2f7d6b','#ffffff');
+  pl('F','本日も満員御礼',3.2,.46,-14,2.75,'#7a0f2a','#ffd76a',{lit:false,glow:.95,bd:'#ffd76a'}); pl('F','新台入替',1.7,1.1,-17.4,1.7,'#e0242a','#fff200',{lit:false,glow:.8}); pl('F','のめり込みに注意',1.9,.6,-10.6,1.7,'#f4efe4','#222222');
 }
 function ceilings(){ frontWalls(); povDecor();
   for(const k in ZONES){ const c=ZONES[k].ceil; if(!c) continue; const [col,x0,x1,z0,z1]=c, w=x1-x0,d=z1-z0;
@@ -1194,8 +1196,8 @@ box(1.4,.06,.9,'#a8743f',10.2,.745,-34.2,scene,KD.WOOD); [[-.58,-.33],[.58,-.33]
 counter(2.4,1.06,.55,18,-33.4,'#5a3b28','#c9995f',{k:KD.WOOD,tk:KD.WOOD,trim:'#2e1c11'}); pos(18.5,1.105,-33.42,0,'¥24,000'); coinTray(18.05,1.105,-33.25,'#3a2416'); plate('お会計',.6,.24,18,.6,-33.1,'#f6ecd2','#221610',{f:'brush'}); { mk(loft([[0,.07,.06],[.05,.095,.08],[.14,.07,.065],[.17,.06,.06]],20,2.2),'#fffdf6',KD.GLOSS,17.1,1.105,-33.42); blob(.068,'#fffdf6',17.1,1.33,-33.42,scene,KD.GLOSS,1.05,.95,.95,18); [-.042,.042].forEach(o=>{ const e=cyl(0,.022,.04,'#fffdf6',17.1+o,1.4,-33.42,8); blob(.007,'#222',17.1+o*.6,1.34,-33.358,scene,KD.GLOSS,1,1,1,8); }); const a=mk(loft([[0,.02,.02],[.12,.024,.024],[.14,.012,.012]],14,2),'#fffdf6',KD.GLOSS,17.18,1.25,-33.4); a.rotation.z=-.15; blob(.012,'#d9202e',17.1,1.318,-33.354,scene,KD.GLOSS,1,.7,1,8); cyl(.055,.055,.014,'#c4161c',17.1,1.272,-33.42,20); blob(.014,'#e8c25a',17.1,1.258,-33.36,scene,KD.METAL); cyl(.025,.025,.006,'#e8c25a',17.06,1.2,-33.335,16).rotation.x=Math.PI/2; }
 counter(1.7,1.0,.55,18.9,-39.5,'#6b4a2e','#c0c4ca',{k:KD.WOOD,tk:KD.METAL,pan:false}); [18.6,19.15].forEach((x,i)=>{ box(.26,.46,.22,'#c0c4ca',x,1.28,-39.55); plate('生',.17,.17,x,1.36,-39.436,'#f0b429','#5a2a08',{f:'brush'}); cyl(.012,.012,.09,'#c9a85a',x,1.13,-39.41,10).rotation.x=.4; cyl(.012,.018,.11,'#22262c',x,1.24,-39.4,10).rotation.x=-.5; beer(x,1.05,-39.36,.4,i?.9:.6); }); for(let i=0;i<8;i++) glass(new THREE.CylinderGeometry(.05,.047,.15,16,1,true),18.15+(i%4)*.11,1.12+(i>3?.155:0),-39.62); [[19.6,-38.7],[19.6,-38.2]].forEach(([x,z],i)=>{ cyl(.2,.2,.52,'#c0c4ca',x,.28,z,28); [.12,.42].forEach(y=>cyl(.208,.208,.03,'#8a8f96',x,y,z,28)); }); [[8.6,-38.6,'酒'],[8.6,-38.05,'寿']].forEach(([x,z,t])=>{ cyl(.24,.22,.5,'#e6d2a4',x,.27,z,28,scene,KD.WOOD); [.1,.43].forEach(y=>cyl(.245,.24,.035,'#b0844a',x,y,z,28,scene,KD.WOOD)); sign((g,W,H)=>{ g.fillStyle='#f4e8c8'; g.fillRect(0,0,W,H); FT(g,t,W/2,H*.52,H*.7,'brush','#b8241c'); },.26,.26,x+.237,.27,z,{ry:Math.PI/2,lit:true}); });
 // 入口：格子の引き戸、のれん（内側から見た裏面）、下駄箱、予約の張り紙、大漁旗
-{ const Z=-28.26; box(2.5,2.2,.03,'#ffe2ae',12.5,1.1,Z,scene,KD.GLOW).castShadow=false; for(let i=0;i<17;i++) box(.03,2.2,.05,'#3a2416',11.3+i*.15,1.1,Z-.03,scene,KD.WOOD); [.06,.75,1.45,2.16].forEach(y=>box(2.5,.06,.06,'#3a2416',12.5,y,Z-.035,scene,KD.WOOD)); [11.22,12.5,13.78].forEach(x=>box(.1,2.4,.1,'#2e1c11',x,1.2,Z-.04,scene,KD.WOOD)); box(2.8,.14,.14,'#2e1c11',12.5,2.3,Z-.04,scene,KD.WOOD);
-  [0,1,2,3].forEach(i=>sign((g,W,H)=>{ g.fillStyle=LG(g,0,0,W,0,'#8e1f1a','#b8322a','#8e1f1a'); g.fillRect(0,0,W,H); FT(g,['営','業','中','！'][i],W/2,H/2,W*.62,'brush','#fff4d6'); },.56,.5,13.4-i*.6,1.98,Z-.12,{ry:Math.PI,lit:true,rough:.95}));
+{ const Z=-28.26; box(2.8,.14,.14,'#2e1c11',12.5,2.43,Z-.0,scene,KD.WOOD);
+  [0,1,2,3].forEach(i=>sign((g,W,H)=>{ g.fillStyle=LG(g,0,0,W,0,'#8e1f1a','#b8322a','#8e1f1a'); g.fillRect(0,0,W,H); FT(g,['営','業','中','！'][i],W/2,H/2,W*.62,'brush','#fff4d6'); },.56,.5,13.4-i*.6,2.62,Z-.05,{ry:Math.PI,lit:true,rough:.95}));
   box(2.2,1.15,.34,'#5a3a22',15.4,.575,Z-.2,scene,KD.WOOD); for(let r=0;r<3;r++) for(let i=0;i<6;i++){ box(.32,.32,.02,'#8a5f3a',14.52+i*.352,.22+r*.36,Z-.375,scene,KD.WOOD); plate(['い','ろ','は','に','ほ','へ','と','ち','り','ぬ','る','を','わ','か','よ','た','れ','そ'][r*6+5-i],.1,.1,14.52+i*.352,.28+r*.36,Z-.387,'#f6ecd2','#221610',{ry:Math.PI,f:'brush',fs:.8}); blob(.014,'#c9a85a',14.52+i*.352,.14+r*.36,Z-.39,scene,KD.METAL,1,1,1,8); }
   sign((g,W,H)=>{ g.fillStyle='#0a3a7a'; g.fillRect(0,0,W,H); g.globalAlpha=.5; rays(g,W*.8,H*.3,W,20,'#d9202e'); g.globalAlpha=1; CC(g,W*.8,H*.3,H*.2,'#ffd23a'); for(let k=0;k<3;k++){ g.fillStyle=['#2f80d0','#7fc4ee','#ffffff'][k]; g.beginPath(); g.moveTo(0,H); for(let x=0;x<=W;x+=5) g.lineTo(x,H*(.72+k*.1)+Math.sin(x*.045+k*2)*H*.05); g.lineTo(W,H); g.fill(); } g.save(); g.translate(W*.72,H*.62); g.fillStyle='#e8443a'; g.beginPath(); g.ellipse(0,0,W*.13,H*.15,-.2,0,7); g.fill(); PG(g,[[-W*.11,0],[-W*.2,-H*.14],[-W*.19,H*.14]],'#e8443a'); CC(g,W*.07,-H*.04,H*.025,'#fff'); CC(g,W*.075,-H*.04,H*.012,'#111'); g.restore(); FT(g,'大漁',W*.33,H*.42,H*.5,'brush','#fff',{st:'#d9202e',sw:H*.08}); },2.2,1.0,15.4,2.1,Z-.03,{ry:Math.PI,lit:true,rough:.95});
   poster((g,W,H)=>{ g.fillStyle='#f6ecd2'; g.fillRect(0,0,W,H); FT(g,'忘年会',W*.68,H*.4,W*.3,'brush','#b8241c',{v:1}); FT(g,'ご予約 承ります',W*.3,H*.48,W*.11,'brush','#221610',{v:1}); FT(g,'十名様より',W/2,H*.9,H*.07,'brush','#221610',{mw:W*.85}); },.7,1.0,19.965,1.75,-30.0,-Math.PI/2,'#2e1c11'); poster((g,W,H)=>{ g.fillStyle='#1c1410'; g.fillRect(0,0,W,H); FT(g,'炭火焼',W/2,H*.4,H*.2,'brush','#ff7a3a',{v:1}); for(let i=0;i<9;i++) CC(g,W*(.14+i*.09),H*(.88-.03*(i%2)),W*.07,i%2?'#c4401a':'#5a1a0a'); },.6,1.05,17.6,1.8,Z-.02,Math.PI,'#5a3a22'); [16.9,18.6].forEach(x=>box(.1,3.2,.08,'#2e1c11',x,1.6,Z-.03,scene,KD.WOOD)); plant(18.9,-28.9,.9); scallop(17.6,2.9,Z-.08,Math.PI,1.2,1.4,'#ffcf90',.4); }
@@ -1623,7 +1625,9 @@ function turnTo(p,ry,ms=320){ const c=p.rotation.y; const d=((ry-c+Math.PI)%(2*M
 function face(p,q){ return turnTo(p,Math.atan2(q.position.x-p.position.x,q.position.z-p.position.z)); }
 // 歩き出しと止まるときだけなめらかにして、あとは一定の速さ（自分の目線で酔いにくい）
 const evenEase=k=>k<.2?k*k/.32:k<.8?(k-.1)/.8:1-(1-k)*(1-k)/.32;
-async function walk(p,x,z,speed=1.7){
+let DOORQ={};
+async function walk(p,x,z,speed=1.7,via){
+  if(!via){ const v=viaDoor(p.position.x,p.position.z,x,z); if(v){ const k=v[0].join(), n=DOORQ[k]=(DOORQ[k]||0)+1; if(n>1) await wait((n-1)*850); for(const [a,b] of v) await walk(p,a,b,speed,true); DOORQ[k]--; } }
   const own=p===povHero; if(own) speed=Math.min(speed,1.5);
   const dx=x-p.position.x, dz=z-p.position.z, dist=Math.hypot(dx,dz); if(dist<0.01) return;
   await turnTo(p,Math.atan2(dx,dz)); p.heading=dist>1.2?Math.atan2(dx,dz):null; p.walking=true;
@@ -1633,15 +1637,20 @@ async function walk(p,x,z,speed=1.7){
 }
 const moveZ=(p,z,ms=400)=>tw(p.position,'z',z,ms);
 
+// 店を出る：ドアが閉まってから消える
+async function leave(p,x,z,speed){ await walk(p,x,z,speed); await wait(520); p.visible=false; }
+
 function attachTo(obj,parent,x,y,z){ obj.visible=true; parent.add(obj); obj.position.set(x,y,z); obj.rotation.set(0,0,0); }
 async function moveProp(obj,x,y,z,ms=450){ obj.visible=true; scene.attach(obj); await all(tw(obj.position,'x',x,ms),tw(obj.position,'y',y,ms),tw(obj.position,'z',z,ms),tw(obj.rotation,'x',0,ms),tw(obj.rotation,'y',0,ms),tw(obj.rotation,'z',0,ms)); }
 async function handTo(obj,p,ms=400){ p.u.elR.attach(obj); await all(tw(obj.position,'x',0,ms),tw(obj.position,'y',-0.38,ms),tw(obj.position,'z',0.07,ms)); }
 
 /* ---------- 状態を一気にセット（場面の頭出し・お手本の巻き戻し用） ---------- */
+let povHero=null;   // 自分目線のとき、カメラになっている主人公
 function pose(p,o){
-  if(!o){ p.visible=false; p.position.set(0,0,-30); return; }
+  if(!o){ if(inPov(p)) povSnap(); p.visible=false; p.position.set(0,0,-30); return; }
   const {x,z,ry=0,sit:s=false,arms='down'}=o;
-  p.visible=true; p.walking=false; p.expr=0; p.position.set(x,0,z); p.rotation.set(0,ry,0);
+  const was=inPov(p), gone=!p.visible||Math.hypot(p.position.x-x,p.position.z-z)>.8;
+  p.visible=true; p.walking=false; p.expr=0; p.position.set(x,0,z); if(gone&&(was||inPov(p))) povSnap(); p.rotation.set(0,ry,0);
   const u=p.u; u.hips.position.y=s?0.52:0.85;
   u.thL.rotation.set(s?-1.57:0,0,0); u.thR.rotation.set(s?-1.57:0,0,0);
   u.knL.rotation.set(s?1.57:0,0,0); u.knR.rotation.set(s?1.57:0,0,0);
@@ -1660,8 +1669,36 @@ function placeProp(obj,where,name){
   if(ACTORS[where]){ attachTo(obj,ACTORS[where].u.elR,0,-0.38,0.07); return; }
   const s=PROP_SPOTS[name][where]; attachTo(obj,scene,s[0],s[1],s[2]);
 }
+/* ---------- 自動ドア：近づくと左右に開く。外の景色もここで作る ---------- */
+const DOOR_ON=[];
+function doorScene(c,W,H,night){ c.fillStyle=night?LG(c,0,0,0,H,'#141a38','#3b3560'):LG(c,0,0,0,H,'#8fc6ee','#eaf5fb'); c.fillRect(0,0,W,H);
+  for(let r=0;r<2;r++) for(let i=0;i<11;i++){ const w=W*.1, x=i*W*.095-r*W*.04, h=H*(r?.34:.5)+((i*37+r*11)%7)*H*.028, y=H*.86-h; c.fillStyle=night?['#232a4a','#1b2140'][r]:['#a9bccb','#8398aa'][r]; c.fillRect(x,y,w*.92,h);
+    for(let a=0;a<4;a++) for(let b=0;b<8;b++){ if(y+H*.03+b*H*.045>H*.8) continue; c.fillStyle=night?((a*7+b*5+i*3)%4?'#ffd98a':'#39406a'):((a+b+i)%3?'#dbe8f0':'#6f8698'); c.fillRect(x+w*.12+a*w*.19,y+H*.03+b*H*.045,w*.1,H*.022); } }
+  for(let i=0;i<7;i++){ const x=W*(.07+i*.145); if(night){ c.fillStyle='#4a4f63'; c.fillRect(x,H*.42,W*.005,H*.46); CC(c,x,H*.42,W*.012,'#ffe9b0'); } else { c.fillStyle='#7a5a3c'; c.fillRect(x-W*.004,H*.7,W*.008,H*.18); CC(c,x,H*.66,W*.032,'#5fa35a'); CC(c,x+W*.018,H*.62,W*.022,'#79b86a'); } }
+  c.fillStyle=night?'#4a4b58':'#c9c4b8'; c.fillRect(0,H*.86,W,H*.14); c.fillStyle=night?'#6a6b78':'#e4dfd2'; c.fillRect(0,H*.86,W,H*.012); }
+const DGLASS={};   // 閉まっているときのガラス：外の景色が少し白くかすんで見える
+const doorGlass=(sky,q)=>DGLASS[sky+q]||(DGLASS[sky+q]=new THREE.MeshBasicMaterial({map:art(.9,2.1,(c,W,H)=>{ c.save(); c.translate(q<0?-W*2.2:-W*3.2,-H*.42); doorScene(c,W*5.4,H*1.4,sky==='night'); c.restore();
+  c.fillStyle=sky==='night'?'rgba(120,140,190,.22)':'rgba(225,240,248,.34)'; c.fillRect(0,0,W,H); c.fillStyle='rgba(255,255,255,.2)'; PG(c,[[W*.1,0],[W*.42,0],[-W*.1,H*.42],[-W*.42,H*.42]],'rgba(255,255,255,.2)'); PG(c,[[W*.95,H*.35],[W*1.1,H*.35],[W*.5,H],[W*.35,H]],'rgba(255,255,255,.14)');
+  c.fillStyle='rgba(255,255,255,.75)'; for(let i=0;i<6;i++) c.fillRect(W*(.06+i*.16),H*.56,W*.09,H*.008); },300)}));
+function buildDoors(){ for(const k in DOORS){ const [x,w,c,sky]=DOORS[k], z=ZONES[k].ceil[4], g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=Math.PI; g.userData.z=k; scene.add(g);
+    const flat=(W,H,X,Y,Z,col,kd,o=g)=>{ const m=mk(new THREE.PlaneGeometry(W,H),col,kd,X,Y,Z,o); m.castShadow=false; return m; };
+    const ext=new THREE.Group(); g.add(ext); pic(ext,11,4.8,(C,W,H)=>doorScene(C,W,H,sky==='night'),0,1.75,-3.3,{k:110,glow:sky==='night'?.8:1}); { const m=mk(new THREE.PlaneGeometry(11,3.4),sky==='night'?'#4a4b58':'#c9c4b8',KD.CONCRETE,0,-.004,-1.72,ext); m.rotation.x=-Math.PI/2; m.castShadow=false; }
+    const P2=[-1,1].map(q=>{ const o=new THREE.Group(); o.position.set(q*w/2,0,-.05); g.add(o); flat(w,2.28,0,1.14,0,c,KD.PLAIN,o); if(k==='K'){ flat(w-.1,2.12,0,1.15,.004,'#ffe2ae',KD.GLOW,o); for(let i=0;i<8;i++) flat(.026,2.12,-w/2+.05+(w-.1)*(i+.5)/8,1.15,.008,'#3a2416',KD.PLAIN,o); [.42,.95,1.5,1.95].forEach(y=>flat(w-.1,.035,0,y,.01,'#3a2416',KD.PLAIN,o)); }
+      else { const m=new THREE.Mesh(new THREE.PlaneGeometry(w-.12,2.1),doorGlass(sky,q)); m.position.set(0,1.15,.004); o.add(m); flat(.035,.42,-q*(w/2-.13),1.1,.01,'#eef1f3',KD.METAL,o); } return o; });
+    flat(.08,2.36,-w-.02,1.18,.012,c,KD.PLAIN); flat(.08,2.36,w+.02,1.18,.012,c,KD.PLAIN); flat(w*2+.12,.08,0,2.32,.012,c,KD.PLAIN);
+    DOOR_ON.push({k,x,z,w,ext,P2,o:0}); } }
+function doorStep(vc){ for(const d of DOOR_ON){ let near=false; for(const k in ACTORS){ const p=ACTORS[k]; if(p.visible&&Math.abs(p.position.x-d.x)<d.w+.35&&Math.abs(p.position.z-d.z)<(p===povHero&&!p.walking?.7:1.35)&&(p.walking||Math.abs(p.position.z-d.z)<.75)){ near=true; break; } }
+    if(near&&!d.near&&inPlay()) sfx('slide',.16); d.near=near;
+    d.o+=((near?1:0)-d.o)*(near?.16:.09); if(d.o<.002) d.o=0; d.P2.forEach((o,i)=>o.position.x=(i?1:-1)*d.w*(.5+d.o*.97)); d.ext.visible=d.o>0&&vc.position.z<d.z; } }
+// 画面の中の人を急に動かすときは、まばたきで隠す
+function povSnap(){ if(!povHero||povBlink) return; lid(1,0); povCutT=performance.now(); setTimeout(()=>{ if(!povBlink) lid(0,240); },90); }
+const inPov=(p,m=-.15)=>{ if(!povHero||p===povHero||!p.visible) return false; const c=povCamera, dx=p.position.x-c.position.x, dz=p.position.z-c.position.z; return Math.hypot(dx,dz)<9&&Math.abs(wrapA(Math.atan2(dx,dz)-povY-dragY))<c.fov*Math.PI/360*c.aspect-m; };
+// 仕切りの壁は通り抜けず、出入口を回る
+function viaDoor(x,z,X,Z){ if(z>-52.2&&z<-40&&Math.abs(x)<6.2&&Math.abs(X)<6.2&&(x>1.1)!==(X>1.1)) return x>1.1?[[1.9,-46.2],[.4,-46.2]]:[[.4,-46.2],[1.9,-46.2]];
+  if(z>-28.1&&z<-16.4&&Math.abs(x)<6.2&&Math.abs(X)<6.2&&(z>-22.6)!==(Z>-22.6)&&(x>1||X>1)&&Math.max(x,X)>1.1&&!(Math.abs(x-3.3)<.7&&Math.abs(X-3.3)<.7)) return z>-22.6?[[3.3,-22.05],[3.3,-23.15]]:[[3.3,-23.15],[3.3,-22.05]];
+  return null; }
 function applyState(st){
-  TW=[]; actEnd();
+  TW=[]; DOORQ={}; actEnd();
   for(const k in ACTORS) pose(ACTORS[k],st[k]);
   if(st.bag&&ACTORS[st.bag]) attachTo(bag,ACTORS[st.bag].u.elL,0,-0.5,0); else placeProp(bag,st.bag,'bag');
   placeProp(card,st.card,'card'); placeProp(doc,st.doc,'doc');
@@ -1681,9 +1718,10 @@ function applyState(st){
    カメラ（メイン＋電話の小窓）
    ========================================================= */
 const CAMS={
+  exitK:[[-1.5,1.85,-8.5],[.85,1.1,-11.2]],
   wide:[[1,5.5,10],[0,0.6,0]],
   recep:[[-1.1,2.2,3.9],[-3.5,1.1,-0.3]],
-  room:[[5.8,2.4,4.6],[2.5,0.9,0.4]],
+  room:[[5.8,2.4,4.6],[2.5,0.9,0.4]], roomU:[[5.6,2.3,4.9],[2.0,0.95,0.6]],
   side:[[6.1,2.1,0.3],[2.5,0.95,0]],
   card:[[4.6,1.7,0.6],[2.5,1.1,0]],
   overS:[[1.5,2.25,-4.0],[2.6,0.95,1.2]],
@@ -1877,6 +1915,7 @@ const hintEl=document.getElementById('hint');
 // 操作のヒントは、ふつう・POVそれぞれ最初の2回だけ出す
 function hintOn(){ const k=POV?'skw-hint-pov':'skw-hint', n=+(store.get(k)||0); if(n>=2) return; store.set(k,String(n+1)); hintEl.style.opacity=1; }
 async function say(p,text,who){
+  if(povHero&&p!==povHero&&p.visible&&!(pip&&p===pip.actor)&&!inPov(p,.12)){ SPEAKER=povTgt=p; const t0=performance.now(); while(povHero&&!inPov(p,.12)&&performance.now()-t0<900) await wait(40); }
   if(Array.isArray(text)) text=(MAD===0&&score>=65&&text[3])||text[Math.min(MAD<1?0:MAD<3?1:2,2)];
   SPEAKER=p; p.talking=true; if(text.length>6) gesture(p);
   const el=document.createElement('div'); el.className='bubble'+(pip&&p===pip.actor?' tel below':'');
@@ -1923,7 +1962,7 @@ function placeTags(){
 // POVモード：主人公の目線（少しだけ後ろ）にカメラを置く。
 // 画面酔いを防ぐため、体の揺れやお辞儀の傾きは伝えない。歩くときは一定の速さで進み、向きはゆっくり変える。
 // 話す人が変わって大きく振り向くときと、場面が飛ぶときだけ、まばたき（一瞬の暗転）で切り替える
-let POV=store.get('skw-pov')==='1', STEPN=null, povHero=null, povTgt=null, povSun=0, dragY=0, dragP=0, dragging=false;
+let POV=store.get('skw-pov')==='1', STEPN=null, povTgt=null, povSun=0, dragY=0, dragP=0, dragging=false;
 let povY=0, povPt=0, povW=0, povTurn=false, povWasY=0, povWasT=0, povCutT=0, povBlink=0, povDark=0, povVig=0, povWalkT=-1e9, povT=0;
 const POV_BACK=.24;
 const povCamera=new THREE.PerspectiveCamera(56,1,0.06,60), povLook=new THREE.Vector3(), povAt=new THREE.Vector3(), povTo=new THREE.Vector3(); povCamera.layers.enable(1); povCamera.rotation.order='YXZ';
@@ -1947,7 +1986,7 @@ function povCam(now=performance.now()){
   let yaw=h.rotation.y, pit=.1; const g=povTgt;
   if(PVO){ povTo.set(PVO.x,PVO.y,PVO.z); yaw=PVO.yaw; pit=PVO.pitch; }
   else if(g&&g!==h&&g.visible&&!(pip&&g===pip.actor)){ const dx=g.position.x-povTo.x, dz=g.position.z-povTo.z, D2=Math.hypot(dx,dz);
-    if(D2<7&&D2>.2){ const a=wrapA(Math.atan2(dx,dz)-yaw); if(Math.abs(a)<2.3){ yaw+=clampN(a,-1.5,1.5); pit=clampN(Math.atan2(povTo.y-(g.u.thL.rotation.x<-1?1.34:1.67)+.12,D2),-.3,.45); } } }
+    if(D2<(g===SPEAKER?11:7)&&D2>.2){ const a=wrapA(Math.atan2(dx,dz)-yaw), sp=g===SPEAKER; if(sp||Math.abs(a)<2.3){ yaw+=sp?a:clampN(a,-1.5,1.5); pit=clampN(Math.atan2(povTo.y-(g.u.thL.rotation.x<-1?1.34:1.67)+.12,D2),-.3,.45); } } }
   if(h.walking&&!PVO){ yaw=h.heading===null?povY:h.heading; pit=.1; if(Math.abs(wrapA(yaw-povY))<.3) yaw=povY; }
   if(Math.abs(wrapA(yaw-povWasY))>.01){ povWasY=yaw; povWasT=now; }
   const cut=()=>{ povAt.copy(povTo); povY=yaw; povPt=pit; povW=0; povTurn=false; povSun=Math.round(yaw*4)/4; dragY=dragP=0; dragging=false; povCutT=now; };
@@ -2039,6 +2078,7 @@ function loop(now){
   camera.lookAt(camLook); if(actShake&&!povHero) camera.rotation.z+=Math.sin(performance.now()*.09)*actShake; panStep(menu);
   // メニューの後ろは止めておく。会話を読んでいる間（カメラが止まっている間）は1秒30コマにする
   const pov=!menu&&povCam(now), vc=pov||camera, moved=vc.position.distanceToSquared(lastP)+lastQ.angleTo(vc.quaternion)>1e-5||w!==lastW||h!==lastH; let draw;
+  if(!menu) doorStep(vc);
   if(menu){ draw=!SPIN&&(!menuWas||now-menuT>1500||w!==lastW||h!==lastH); if(draw) menuT=now; if(SPIN) renderPreview(); }
   else draw=moved||QL===3||now-drawT>28; menuWas=menu;
   if(draw){ drawT=now; lastP.copy(vc.position); lastQ.copy(vc.quaternion); lastW=w; lastH=h;
@@ -2146,11 +2186,11 @@ const CHAPTERS=[
      why:'午後に「おはようございます」はアルバイト式でNG（資料より）。会うのは自分なので、尊敬語「お会いになる」も×です。',
      whyEn:"おはようございます in the afternoon is a part-time-job habit (from the handout). You are the one meeting, so the respectful お会いになる is also wrong."},
    ],
-   after:async()=>{ await say(U,'田中様ですね。お待ちしておりました。応接室へご案内いたします。'); camTo('room',1600); await walk(P,2.5,2.25);
-     await turnTo(P,R180); await say(U,'こちらにお掛けになって、少々お待ちください。'); } },
+   after:async()=>{ await say(U,'田中様ですね。お待ちしておりました。応接室へご案内いたします。'); camTo('roomU',1600); await all(walk(U,-1.7,-1.15).then(()=>walk(U,1.35,-.3)),(async()=>{ await wait(500); await walk(P,2.5,2.25); })());
+     await all(face(P,U),face(U,P)); await say(U,'こちらにお掛けになって、少々お待ちください。'); } },
 
  { title:'応接室での待ち方', titleEn:"Waiting in the meeting room", cam:'room', npc:U,
-   state:{P:{x:2.5,z:2.25,ry:R180},bag:'P',card:'S'},
+   state:{P:{x:2.5,z:2.25,ry:R180},U:{x:1.35,z:-.3,ry:.42},bag:'P',card:'S'},
    q:'応接室に案内され「お掛けになってお待ちください」と言われた。どうする？',
    qEn:"You are shown to a meeting room and told「お掛けになってお待ちください」. What do you do?",
    opts:[
@@ -2166,7 +2206,8 @@ const CHAPTERS=[
      act:async()=>{ await say(P,'失礼いたします。'); await moveProp(bag,2.5,0.92,0.45); await moveZ(P,1.5); await sit(P); }, 
      why:'カバンは机の上にも置きません。机は面談に使う場所です。足元に置きましょう。',
      whyEn:"Do not put your bag on the table either; the table is for the meeting. Keep it by your feet."},
-   ] },
+   ],
+   after:async()=>{ await bow(U,20); await walk(U,-1.7,-1.0,2.2); } },
 
  { title:'待ち時間のスマホ', titleEn:"Your phone while waiting", cam:'overS', npc:null,
    state:{P:SEAT_P,bag:'floor',card:'S'},
@@ -2690,12 +2731,12 @@ const CHAPTERS=[
   prelude:async()=>{
     applyState({U:RECEP_U,P:{x:-8.4,z:2.5,ry:R90},Y:{x:-9.3,z:2.9,ry:R90},bag:'P'}); camSet('wide');
     await caption('今日は山田部長と、取引先「みらい商事」を訪問。',"Today you visit the client Mirai Trading with your manager, Yamada."); camTo('recep',2400);
-    await all(walk(P,-3.5,0.95),(async()=>{ await wait(300); await walk(Y,-2.5,1.45); })()); await all(turnTo(P,R180),turnTo(Y,R180));
+    await all(walk(P,-3.5,0.95),(async()=>{ await wait(300); await walk(Y,-4.6,1.5); })()); await all(turnTo(P,R180),turnTo(Y,R180));
     await say(U,'いらっしゃいませ。');
   },
   steps:[
  { title:'受付で取り次ぎを頼む', titleEn:"At reception", cam:'recep', npc:U,
-   state:{P:{x:-3.5,z:0.95,ry:R180},Y:{x:-2.5,z:1.45,ry:R180},bag:'P'},
+   state:{P:{x:-3.5,z:0.95,ry:R180},Y:{x:-4.6,z:1.5,ry:R180},bag:'P'},
    q:'上司と一緒に受付へ。14時に営業部の佐藤様と約束。なんと言う？',
    qEn:"You go to reception with your manager. You have a 14:00 appointment with Sato-sama in Sales. What do you say?",
    opts:[
@@ -2712,9 +2753,9 @@ const CHAPTERS=[
      why:'ほぼ完璧ですが、取引先の人は「佐藤<b>さん</b>」ではなく「佐藤<b>様</b>」。',
      whyEn:"Almost perfect, but a client is 佐藤<b>様</b>, not 佐藤<b>さん</b>."},
    ],
-   after:async()=>{ await say(U,'ストレンジの田中様ですね。お待ちしておりました。応接室へご案内いたします。'); camTo('room',1800);
-     await all(walk(P,2.5,2.3),(async()=>{ await wait(400); await walk(Y,3.75,2.3); })()); await all(turnTo(P,R180),turnTo(Y,R180));
-     await say(U,'こちらでお待ちください。'); } },
+   after:async()=>{ await say(U,'ストレンジの田中様ですね。お待ちしておりました。応接室へご案内いたします。'); camTo('roomU',1800);
+     await all(walk(U,-1.7,-1.15).then(()=>walk(U,0.95,.05)),(async()=>{ await walk(P,-2.0,.5); await walk(P,2.5,2.3); })(),(async()=>{ await wait(1500); await walk(Y,2.2,3.35); await walk(Y,3.75,2.3); })()); await all(face(P,U),face(Y,U)); await face(U,P);
+     await say(U,'こちらでお待ちください。'); await bow(U,20); await all(turnTo(P,R180),turnTo(Y,R180),walk(U,-1.7,-1.0,2.2)); } },
 
  { title:'席の座り方', titleEn:"Where to sit", cam:'room', npc:Y,
    state:{P:{x:2.5,z:2.3,ry:R180},Y:{x:3.75,z:2.3,ry:R180},bag:'P'},
@@ -2855,12 +2896,12 @@ const CHAPTERS=[
      why:'立つのは◎。でも「ご苦労さま」は目上の人が目下の人に使う言葉。取引先には×。',
      whyEn:"Standing is good, but ご苦労さま is what a superior says to someone below them. Not for a client."},
    ],
-   after:async()=>{ await all(stand(C),moveZ(C,-1.15,400)); await bow(C,30); attachTo(bag,P.u.elL,0,-0.5,0); doc.visible=false; camTo('outside',2600);
-     await all(walk(Y,-9.6,2.3),(async()=>{ await wait(500); await walk(P,-10.6,2.7); })()); await all(face(Y,P),face(P,Y));
+   after:async()=>{ await all(stand(C),moveZ(C,-1.15,400)); await bow(C,30); attachTo(bag,P.u.elL,0,-0.5,0); doc.visible=false; wait(1900).then(()=>camTo('outside',2600));
+     await all((async()=>{ await walk(Y,3.5,2.6); await walk(Y,-10.6,2.7); })(),(async()=>{ await wait(2300); await walk(P,-9.6,2.3); })()); await all(face(Y,P),face(P,Y));
      await say(Y,'田中、お疲れさま。佐藤様、新商品はどうだったと思う？'); } },
 
  { title:'帰り道、上司と話す', titleEn:"On the way back", cam:'outside', npc:Y,
-   state:{P:{x:-10.6,z:2.7,ry:Math.atan2(1,-0.4)},Y:{x:-9.6,z:2.3,ry:Math.atan2(-1,0.4)},bag:'P',U:null},
+   state:{P:{x:-9.6,z:2.3,ry:Math.atan2(-1,0.4)},Y:{x:-10.6,z:2.7,ry:Math.atan2(1,-0.4)},bag:'P',U:null},
    q:'帰り道。上司に佐藤様の様子を伝える。',
    qEn:"On the way back, tell your manager how Sato-sama seemed.",
    opts:[
@@ -3247,7 +3288,7 @@ const CHAPTERS=[
      why:'待つのは自分たちなので、尊敬語「お待ちになる」は×。謙譲語「お待ちしております」。',
      whyEn:"You are the ones waiting, so the respectful お待ちになる is wrong. Use the humble お待ちしております."},
    ],
-   after:async()=>{ await say(G,['ありがとう。また来ます。','…どうも。','…ど、どうも…。','本当にありがとう。またぜひ来ますね。']); await walk(G,0.3,-5.6,1.3); G.visible=false; await all(face(E,K),face(K,E));
+   after:async()=>{ await say(G,['ありがとう。また来ます。','…どうも。','…ど、どうも…。','本当にありがとう。またぜひ来ますね。']); await leave(G,0.3,-5.3,1.3); camTo('exitK',1100); await all(face(E,K),face(K,E));
      await say(K,['田中さん、日本語がとても上手ね。','田中さん、日本語、もう少しがんばってね。','田中さん…敬語、勉強したほうがいいわよ。','田中さん、日本語も接客も、本当にすばらしかったわ！']); emote(E,'✨'); await wait(900); } },
   ] },
 /* ---------------- 第7話：飲食店のホール ---------------- */
@@ -3403,7 +3444,7 @@ const CHAPTERS=[
      why:'「お帰りになる」＋「られる」の<b>二重敬語</b>です。「お帰りくださいませ」。',
      whyEn:"お帰りになる + られる is a <b>double honorific</b>. Say お帰りくださいませ."},
    ],
-   after:async()=>{ await all(walk(A,12.6,-5.2,1.3),walk(N,13.4,-5.2,1.3)); A.visible=N.visible=false; emote(E,'✨'); await wait(700); } },
+   after:async()=>{ await all(leave(A,12.6,-5.2,1.3),leave(N,13.4,-5.2,1.3)); emote(E,'✨'); await wait(700); } },
   ] },
 
 /* ---------------- 第8話：パチンコ店 ---------------- */
@@ -3489,8 +3530,8 @@ const CHAPTERS=[
      why:'「〜のほう」は比べるものがないときは不要な<b>バイト敬語</b>です。',
      whyEn:"〜のほう is unneeded <b>part-time-job keigo</b> when nothing is being compared."},
    ],
-   after:async()=>{ await say(B,['それでいいって言ってんだろ。いちいち聞くなよ。','それでいいっつってんだろ！何回言わせんだ！','うるせえ！それでいいんだよ！耳ついてんのか、てめえ！','おう、それで頼むわ。ちゃんと確認すんだな。']); await bow(E,30); B.visible=false;
-     camTo('pachiDoor',1400); pose(N,{x:-14,z:-6.0,ry:R180}); await all(walk(N,-14,-8.7,1.3),(async()=>{ await walk(E,-11.6,-9.9); await walk(E,-14,-9.9); })()); await all(turnTo(N,R180),turnTo(E,0)); } },
+   after:async()=>{ await say(B,['それでいいって言ってんだろ。いちいち聞くなよ。','それでいいっつってんだろ！何回言わせんだ！','うるせえ！それでいいんだよ！耳ついてんのか、てめえ！','おう、それで頼むわ。ちゃんと確認すんだな。']); await bow(E,30); pose(B,null);
+     camTo('pachiDoor',1400); pose(N,{x:-14,z:-5.6,ry:R180}); await all(walk(N,-14,-8.7,1.3),(async()=>{ await walk(E,-11.6,-9.9); await walk(E,-14,-9.9); })()); await all(turnTo(N,R180),turnTo(E,0)); } },
 
  { title:'年齢確認', titleEn:"Checking age", cam:'pachiDoor', npc:N,
    state:{E:PACHI_E_DOOR,N:PACHI_D_DOOR},
@@ -3563,14 +3604,14 @@ const CHAPTERS=[
      why:'「いただく」（謙譲語）に「れる」（尊敬語）が混ざった誤用です。',
      whyEn:"This mixes the humble いただく with the respectful れる."},
    ],
-   after:async()=>{ await walk(N,-14,-5.4,1.3); N.visible=false; emote(E,'✨'); await wait(700); } },
+   after:async()=>{ await leave(N,-14,-5.3,1.3); emote(E,'✨'); await wait(700); } },
   ] },
 
 /* ---------------- 第9話：カラオケ店 ---------------- */
 { id:'karaoke', no:9, title:'カラオケ店の受付', titleEn:"Working the karaoke front desk", sub:'受付・部屋の案内・内線での延長確認・忘れ物', subEn:"Check-in, rooms, extension calls and lost items", sign:['株式会社ストレンジ','STRANGE Inc.'],
   hero:E, heroKey:'E', look:KARA_LOOK,
   prelude:async()=>{
-    applyState({E:KARA_E_DESK,A:{x:-2.4,z:-17.8,ry:R180},N:{x:-1.5,z:-17.6,ry:R180}}); camSet('karaWide');
+    applyState({E:KARA_E_DESK,A:{x:-2.4,z:-14.6,ry:R180},N:{x:-1.5,z:-14.4,ry:R180}}); camSet('karaWide');
     await caption('カラオケ店の受付でアルバイト中。',"You work part-time at the front desk of a karaoke shop.");
     camTo('karaDesk',1400); await all(walk(A,-2.4,-20.8,1.3),walk(N,-1.5,-20.8,1.3)); await all(turnTo(A,R180),turnTo(N,R180));
   },
@@ -3742,13 +3783,13 @@ const CHAPTERS=[
      why:'「お待ちしております」は◎。でも「〜のほう」は不要な<b>バイト敬語</b>です。',
      whyEn:"お待ちしております is right, but 〜のほう is unneeded <b>part-time-job keigo</b>."},
    ],
-   after:async()=>{ await all(walk(A,-2.4,-17.4,1.3),walk(N,-1.5,-17.4,1.3)); A.visible=N.visible=false; emote(E,'✨'); await wait(700); } },
+   after:async()=>{ await all(leave(A,-2.4,-13.9,1.5),(async()=>{ await wait(700); await leave(N,-1.5,-13.9,1.5); })()); emote(E,'✨'); await wait(700); } },
   ] },
 /* ---------------- 第10話：ネットカフェ（客層：低い） ---------------- */
 { id:'netcafe', no:10, title:'ネットカフェのスタッフ', titleEn:"Working at an internet cafe", sub:'受付・ルール説明・喫煙と通話の注意・延長料金', subEn:"Check-in, house rules, smoking and phone calls, overtime fees", sign:['株式会社ストレンジ','STRANGE Inc.'],
   hero:E, heroKey:'E', look:NET_LOOK,
   prelude:async()=>{
-    applyState({E:NET_E_DESK,N:{x:11,z:-17.6,ry:R180}}); camSet('netWide');
+    applyState({E:NET_E_DESK,N:{x:11,z:-14.4,ry:R180}}); camSet('netWide');
     await caption('ネットカフェの受付でアルバイト中。',"You work part-time at the front desk of an internet cafe.");
     camTo('netDesk',1400); await walk(N,11,-20.9,1.3); await turnTo(N,R180);
     await say(N,'6時間パックで。');
@@ -3893,14 +3934,14 @@ const CHAPTERS=[
      why:'「お〜する」は謙譲語の形。お客様が忘れたことには使えません。',
      whyEn:"お〜する is a humble pattern. It cannot be used for the customer forgetting something."},
    ],
-   after:async()=>{ await walk(N,11,-20.9,1.3); await say(N,['あ、やべ。…どうも。','あ、やべ。…。','…チッ、よこせ。','あ、やべ！ありがとう、助かったわ。']); await walk(N,11,-17.4,1.3); N.visible=false; emote(E,'✨'); await wait(700); } },
+   after:async()=>{ await walk(N,11,-20.9,1.3); await say(N,['あ、やべ。…どうも。','あ、やべ。…。','…チッ、よこせ。','あ、やべ！ありがとう、助かったわ。']); await leave(N,11,-13.9,1.5); emote(E,'✨'); await wait(700); } },
   ] },
 
 /* ---------------- 第11話：コンビニ（客層：低い） ---------------- */
 { id:'conbini', no:11, title:'コンビニのレジ', titleEn:"Working a convenience store register", sub:'温め・レジ袋・年齢確認・イートインと割り込みの注意', subEn:"Heating food, bags, age checks, the eat-in area and line cutters", sign:['株式会社ストレンジ','STRANGE Inc.'],
   hero:E, heroKey:'E', look:CONBI_LOOK,
   prelude:async()=>{
-    applyState({E:CONBI_E_REG,N:{x:-14,z:-18.2,ry:R180}}); camSet('conbiniWide');
+    applyState({E:CONBI_E_REG,N:{x:-14,z:-14.5,ry:R180}}); camSet('conbiniWide');
     await caption('コンビニでアルバイト中。夜のシフト。',"You work part-time at a convenience store. It is the night shift.");
     camTo('conbiniDesk',1400); await walk(N,-14,-21.9,1.3); await turnTo(N,R180); await armsFwd(N,false); await say(N,'これ。'); await armsDown(N);
   },
@@ -3993,11 +4034,11 @@ const CHAPTERS=[
      whyEn:"ダメなんですよ sounds like scolding a child. Be polite with customers."},
    ],
    after:async()=>{ await say(N,['…え、そうなの？わかったよ。','…チッ、わかったよ。','うっせえな！外で飲みゃいいんだろ！','え、そうなんだ。知らなかったっす、すみません。']); await caption('── 次の日の夕方、レジが混んでいる ──',"── The next evening, the register is busy ──");
-     camSet('conbiniDesk'); pose(E,CONBI_E_REG); pose(B,{x:-13.2,z:-20.9,ry:R180}); pose(N,{x:-15.6,z:-21.4,ry:R90}); await walk(N,-14,-21.9,1.6); await turnTo(N,R180);
+     camSet('conbiniDesk'); pose(E,CONBI_E_REG); pose(B,{x:-14.95,z:-20.5,ry:R180}); pose(N,{x:-12.3,z:-20.9,ry:-R90}); await walk(N,-14,-21.9,1.6); await turnTo(N,R180);
      await armsFwd(N,false); await say(N,['これ、先にやって。','これ、先にやれよ。','おい、これ先にやれ！こっちは急いでんだよ！','すみません、これ先にお願いできます？急いでて。']); await armsDown(N); } },
 
  { title:'割り込みへの対応', titleEn:"Someone cuts in line", cam:'conbiniDesk', npc:N,
-   state:{E:CONBI_E_REG,N:CONBI_N_REG,B:{x:-13.2,z:-20.9,ry:R180}},
+   state:{E:CONBI_E_REG,N:CONBI_N_REG,B:{x:-14.95,z:-20.5,ry:R180}},
    q:'列に並ばず、横から割り込んできたお客様がいる。',
    qEn:"A customer has cut in front of the line from the side.",
    opts:[
@@ -4014,7 +4055,7 @@ const CHAPTERS=[
      why:'案内しているのは店なので、尊敬語「なさる」は×。「ご案内しております」。',
      whyEn:"The shop is the one serving people, so the respectful なさる is wrong. Say ご案内しております."},
    ],
-   after:async()=>{ await say(N,['…ちぇっ。','チッ…並べばいいんだろ。','は？…チッ、うっざ。','あ、すみません、並びます。']); await walk(N,-14.4,-19.6,1.4); N.visible=false; await walk(B,-14,-21.9,1.3); await turnTo(B,R180); await say(B,['タバコ、23番。','23番。','23番！早く！','すみません、タバコの23番ください。']); } },
+   after:async()=>{ await say(N,['…ちぇっ。','チッ…並べばいいんだろ。','は？…チッ、うっざ。','あ、すみません、並びます。']); { const out=(async()=>{ await walk(N,-13.4,-20.4,1.6); await leave(N,-13.7,-13.9,1.8); })(); await wait(900); await walk(B,-14,-21.9,1.3); out.catch(()=>{}); } await turnTo(B,R180); await say(B,['タバコ、23番。','23番。','23番！早く！','すみません、タバコの23番ください。']); } },
 
  { title:'タバコの品切れ', titleEn:"Out of stock", cam:'conbiniDesk', npc:B,
    state:{E:CONBI_E_REG,B:CONBI_N_REG},
@@ -4048,16 +4089,16 @@ const CHAPTERS=[
      why:'「ご来店する」は謙譲語の形で、文の形もおかしくなっています。「またのご来店をお待ちしております」。',
      whyEn:"ご来店する is a humble pattern and the sentence is broken. Say またのご来店をお待ちしております."},
    ],
-   after:async()=>{ await walk(B,-14,-18.0,1.3); B.visible=false; emote(E,'✨'); await wait(700); } },
+   after:async()=>{ await leave(B,-14,-13.9,1.9); emote(E,'✨'); await wait(700); } },
   ] },
 
 /* ---------------- 第12話：ディスカウントストア（客層：最低） ---------------- */
 { id:'discount', no:12, title:'ディスカウントストアの店員', titleEn:"Working at a discount store", sub:'売り場の案内・在庫切れ・行列・値引きと返品の要求', subEn:"Directions, out-of-stock items, long lines, discounts and returns", sign:['株式会社ストレンジ','STRANGE Inc.'],
   hero:E, heroKey:'E', look:DON_LOOK,
   prelude:async()=>{
-    applyState({E:DON_E_AISLE,B:{x:2,z:-30.4,ry:R180}}); camSet('donWide');
+    applyState({E:DON_E_AISLE,B:{x:0,z:-26.2,ry:R180}}); camSet('donWide');
     await caption('ディスカウントストア「ドン・ストレンジ」でアルバイト中。いろいろなお客様が来る。',"You work part-time at the discount store Don Strange. All kinds of customers come in.");
-    camTo('donAisle',1400); await walk(B,2,-33.9,1.4); await turnTo(B,R180); await say(B,'おい、スマホの充電器どこだよ。');
+    camTo('donAisle',1400); await walk(B,.2,-29.6,1.9); await walk(B,2,-33.9,1.7); await turnTo(B,R180); await say(B,'おい、スマホの充電器どこだよ。');
   },
   steps:[
  { title:'売り場の案内', titleEn:"Giving directions", cam:'donAisle', npc:B,
@@ -4208,13 +4249,13 @@ const CHAPTERS=[
      why:'「ご来店する」は謙譲語の形なので、お客様の動作には×。「またのご来店を」。',
      whyEn:"ご来店する is a humble pattern, so it is wrong for the customer. Say またのご来店を."},
    ],
-   after:async()=>{ await walk(N,-2,-29.6,1.6); N.visible=false; emote(E,'💪'); await wait(800); } },
+   after:async()=>{ await walk(N,-.3,-29.8,1.8); await leave(N,0,-25.8,1.8); emote(E,'💪'); await wait(800); } },
   ] },
 /* ---------------- 第13話：団体・飲み放題の居酒屋（客層：最低） ---------------- */
 { id:'izakaya', no:13, title:'居酒屋のホール（団体・飲み放題）', titleEn:"An izakaya: a drinking-party group", sub:'ルール説明・注文・騒ぎの注意・嘔吐の対応・清掃代の精算', subEn:"House rules, orders, noise, a customer throwing up and the cleaning fee", sign:['株式会社ストレンジ','STRANGE Inc.'],
   hero:E, heroKey:'E', look:IZA_LOOK,
   prelude:async()=>{
-    applyState({E:IZA_E_DOOR,B:{x:12.5,z:-28.6,ry:R180},N:{x:13.3,z:-28.4,ry:R180},A:{x:11.7,z:-28.4,ry:R180}}); camSet('izaWide');
+    applyState({E:IZA_E_DOOR,B:{x:12.5,z:-26.2,ry:R180},N:{x:13.3,z:-25.9,ry:R180},A:{x:11.7,z:-25.9,ry:R180}}); camSet('izaWide');
     await caption('団体客ばかりの、飲み放題の居酒屋でアルバイト中。今日は金曜の夜。',"You work part-time at an all-you-can-drink izakaya full of big groups. It is Friday night.");
     camTo('izaDoor',1400); await all(walk(B,12.5,-30.4,1.4),walk(N,13.3,-30.2,1.3),walk(A,11.7,-30.2,1.3)); await all(turnTo(B,R180),turnTo(N,R180),turnTo(A,R180));
     await say(B,'おい、6人な。予約してねえけど入れんだろ？'); await say(N,'ウェーイ！飲むぞー！');
@@ -4404,7 +4445,7 @@ const CHAPTERS=[
      whyEn:"お帰りになる + られる is a <b>double honorific</b>."},
    ],
    after:async()=>{ await say(B,['ごちそうさん。','…ふん。','…チッ。','おう、ごちそうさん！また来るわ！']);
-     await all(walk(B,18,-28.6,1.5),walk(N,18.8,-28.6,1.2),walk(A,17.2,-28.6,1.4)); B.visible=N.visible=A.visible=false; emote(E,'💪'); await wait(800); } },
+     { const out=async(p,x,ms)=>{ await wait(ms); await walk(p,x,-29.7,2); await leave(p,x,-25.8,1.8); }; await all(out(A,11.9,0),out(B,12.6,350),out(N,13.2,700)); } emote(E,'💪'); await wait(800); } },
   ] },
 
 { id:'baito', no:14, title:"バイトの面接", titleEn:"A part-time job interview", sub:"応募の電話 → 履歴書 → 志望動機 → シフトの相談", subEn:"The first call → résumé → your reasons → shifts", sign:['株式会社ストレンジ','STRANGE Inc.'],
@@ -5540,6 +5581,7 @@ const rel=(h,f,r=0)=>[h.position.x+Math.sin(h.rotation.y)*f-Math.cos(h.rotation.
 function tris(T,c,parent){ const g=new THREE.BufferGeometry(), p=[]; for(const [a,b,d] of T) p.push(...a,...b,...d,...a,...d,...b); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.computeVertexNormals(); const m=mk(g,typeof c==='string'?c:(v,i)=>lin(c[(i/6|0)%c.length]),KD.PLAIN,0,0,0,parent); return m; }
 const grp=f=>{ const g=new THREE.Group(); f(g); g.traverse(o=>{ if(o.isMesh) o.castShadow=false; }); return g; };
 const pic=(g,w,h,draw,x=0,y=0,z=0,o={})=>board(art(w,h,draw,o.k||1600),w,h,x,y,z,{parent:g,glow:.93,...o});
+buildDoors();
 const lines=(g,W,H,c='#9aa0ac',y0=.3,n=6)=>{ g.fillStyle=c; for(let i=0;i<n;i++) g.fillRect(W*.1,H*(y0+i*.1),W*(.8-.2*(i%3===2)),H*.03); };
 const ITEM={
   card:()=>grp(g=>{ box(.12,.074,.002,'#ffffff',0,0,0,g,KD.PLAIN); pic(g,.12,.074,(c,W,H)=>{ c.fillStyle='#fff'; c.fillRect(0,0,W,H); FT(c,'株式会社ストレンジ',W*.42,H*.2,H*.13,'round','#444'); FT(c,'鈴木',W*.5,H*.52,H*.3,'min','#111'); lines(c,W,H,'#aab',.76,2); },0,0,.0022); }),
@@ -5896,6 +5938,7 @@ function result(step,choice){
 const stateOf=(ch,st)=>({...(ch.base||{}),...st.state});
 // 進行中の話を止めて、画面をまっさらにする
 function abortPlay(){
+  DOORQ={};
   GEN++; TW=[]; skipper=null; SPEAKER=null; for(const k in ACTORS) ACTORS[k].talking=false;
   for(const el of [...tags.keys()]) untag(el);
   speakSeq++; hush();
