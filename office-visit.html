@@ -1818,7 +1818,7 @@ const VOICED=[['nguyen','グエン','Nguyen'],['tran','チャン','Tran'],['pham
 const toKata=x=>x.trim().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));
 function voicedName(){ const n=toKata(heroRead()); return VOICED.find(v=>v[1]===n||v[2].toLowerCase()===n.toLowerCase()); }
 function clipFor(pack,text){   // [パック, 収録の文]。収録が無ければ null
-  if(!text.includes('田中')||heroName()==='田中') return [pack,text];
+  if(!text.replace(/[（(].*?[）)]/g,'').includes('田中')||heroName()==='田中') return [pack,text];
   const v=voicedName(); return v?[`name.${v[0]}.${pack.split('.').pop()}`,text.replace(/田中/g,v[1])]:null;
 }
 /* ---------- 環境音と効果音（Web Audio） ----------
