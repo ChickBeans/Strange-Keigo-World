@@ -6361,15 +6361,15 @@ async function zeroEvent(ch,st){
   await caption('辞令：田中を 南極支店 勤務とする',"Notice: Tanaka is transferred to the Antarctica branch.",2600); await faint(h);
   return ['南極支店へ','Off to Antarctica'];
 }
-function finishZero(title){
+function finishZero(ending){   // 引数を title にすると、ホームへ戻る title() が呼べなくなる
   sfx('zero',.45); clearSave();
   setPip(null); setPlaying(false);
   const draw=()=>{
     screenEl.innerHTML=`<div class="card" style="text-align:center">
       <div class="eyebrow">${chapLabel(CH)} ${LR(CH.title,CH.titleEn)}</div>
-      <div class="rank">💀</div><h1>${LR(...title)}</h1>
+      <div class="rank">💀</div><h1>${LR(...ending)}</h1>
       <p>${L('印象が 0 になってしまった…　ゲームオーバー','Your impression hit 0… Game over')}</p>
-      <ul class="log" style="text-align:left">${logRows()}</ul>
+      ${habitBox(runKinds)}<ul class="log" style="text-align:left">${logRows()}</ul>
       <div class="stack"><button class="btn" id="again">${t('again')}</button>${revBtn().replace('"btn"','"btn ghost"')}<button class="btn ghost" id="toTitle">${t('toTitle')}</button></div></div>`;
     again.onclick=()=>play(CH); toTitle.onclick=()=>title(); bindRev(); bindHabit();
   };
