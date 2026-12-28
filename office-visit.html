@@ -102,7 +102,7 @@ body.acting .caption{top:auto;bottom:max(76px,calc(env(safe-area-inset-bottom) +
 ruby{ruby-position:over} rt{font-size:.5em;font-weight:500;letter-spacing:0;opacity:.85}
 body.nofuri rt{display:none}
 .bubble{line-height:1.75}
-.caption,.bubble,.q,.opt,.res,.scw,.hint{line-break:strict;word-break:auto-phrase}
+.caption,.bubble,.q,.opt,.res,.scw,.hint,.log small,.tk span{line-break:strict;word-break:auto-phrase}
 #screen p,#screen li,#screen h1,#screen h2,#screen .tip,#screen td{line-break:strict;word-break:auto-phrase;text-wrap:pretty}body:not(.playing) .hud{visibility:hidden}
 .toggles{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .seg{display:inline-flex;border:2px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
@@ -2044,7 +2044,7 @@ function bindTalk(){ const b=screenEl.querySelector('[data-talk]'); if(b) b.oncl
 function talkLog(back){
   const draw=()=>{
     screenEl.innerHTML=`<div class="card"><div class="eyebrow">${chapLabel(CH)} ${LR(CH.title,CH.titleEn)}</div><h1>💬 ${LR('会話を読み返す',"Read the conversation")}</h1>
-      <div class="talk">${TALK.map((x,i)=>`<div class="tk ${x.me?'me':''}"><small>${LR(x.w[0],x.w[1])}${x.m?` <em>${t('model')}</em>`:x.x?' <em class="ng">✗</em>':''}</small><button data-tk="${i}"><span>${rb(x.t)}${LANG==='en'&&!x.me&&LINE_EN[x.t]?`<small class="ten" lang="en">${rb(LINE_EN[x.t])}</small>`:''}</span><i>🔊</i></button></div>`).join('')}</div>
+      <div class="talk">${TALK.map((x,i)=>`<div class="tk ${x.me?'me':''}"><small>${LR(x.w[0],x.w[1])}${x.m?` <em>${t('model')}</em>`:x.x?' <em class="ng">✗</em>':''}</small><button data-tk="${i}"><span lang="ja">${rb(x.t)}${LANG==='en'&&!x.me&&LINE_EN[x.t]?`<small class="ten" lang="en">${rb(LINE_EN[x.t])}</small>`:''}</span><i>🔊</i></button></div>`).join('')}</div>
       <button class="btn talkback" id="tkBack">${LR('もどる',"Back")}</button></div>`;
     const card=screenEl.querySelector('.card'); card.scrollTop=card.scrollHeight;
     screenEl.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{ const x=TALK[+b.dataset.tk], pk=CH.id+'.'+(x.me?heroVoice():'npc'); logEnd(); try{ speechSynthesis.cancel(); speechSynthesis.resume(); }catch(e){}
@@ -2058,7 +2058,7 @@ async function say(p,text,who){
   if(Array.isArray(text)) text=(MAD===0&&score>=65&&text[3])||text[Math.min(MAD<1?0:MAD<3?1:2,2)];
   SPEAKER=p; p.talking=true; if(text.length>6) gesture(p);
   if(CH&&!ACTING&&bareLine(text)) TALK.push({w:Array.isArray(who)?who:[p.name,p.nameEn],t:text,p,me:isHero(p),m:banner.style.opacity==='1',x:TALKNG&&isHero(p)});
-  const el=document.createElement('div'); el.className='bubble'+(pip&&p===pip.actor?' tel below':'');
+  const el=document.createElement('div'); el.lang='ja'; el.className='bubble'+(pip&&p===pip.actor?' tel below':'');
   const label=Array.isArray(who)?LR(who[0],who[1]):LR(p.name,p.nameEn);
   el.innerHTML=`<span class="who">${label}</span>${rb(text)}`; el.dataset.y='0.5'; tag(p,el);
   if(ACTING&&povHero) captionEl.style.opacity=0;   // 自分目線では、ふきだしと重なるので消す
@@ -6162,6 +6162,7 @@ function speakText(text){
 }
 const L=(ja,en)=>LANG==='en'&&en?en:ja;
 const LR=(ja,en)=>rb(L(ja,en));
+const jl=en=>LANG==='en'&&!en?' lang="ja"':'';   // 英語表示の中の日本語（文節で折り返すため）
 const UI={
   appTitle:['ビジネス敬語シミュレーター',"Business Keigo Simulator"],
   lead:['4つの行動から正しいものを選んで、場面を最後まで乗り切ろう。選んだとおりにキャラクターが動き、相手の反応で印象が上下します。',"Pick the right action out of four and get through each scene. Your character acts out your choice, and the other person's reaction moves your impression score."],
@@ -6271,7 +6272,7 @@ function ask(step,i,n){
     const opts=shuffle(step.opts);
     const draw=()=>{
       panelIn.innerHTML=`<div class="q"><small>Q${i+1} / ${n}・${LR(step.title,step.titleEn)}</small>${LR(step.q,step.qEn)}</div>
-        <div class="opts">${opts.map((o,j)=>`<button class="opt" data-j="${j}"><span class="k">${'ABCD'[j]}</span><span>${LR(o.t,o.tEn)}</span></button>`).join('')}</div>`;
+        <div class="opts">${opts.map((o,j)=>`<button class="opt" data-j="${j}"><span class="k">${'ABCD'[j]}</span><span${jl(o.tEn)}>${LR(o.t,o.tEn)}</span></button>`).join('')}</div>`;
       fitPanel(); panelIn.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ hidePanel(); povReset(); res(opts[+b.dataset.j]); });
     };
     setRate(1); draw(); rerender=draw; panel.classList.add('show');
@@ -6282,7 +6283,7 @@ function result(step,choice){
     const good=step.opts.find(o=>o.ok);
     const draw=()=>{
       panelIn.classList.remove('f1','f2','f3'); panelIn.innerHTML=`<div class="res ${choice.ok?'ok':'ng'}"><h3>${t(choice.ok?'good':'bad')}${choice.ok?'':(k=>k?`<span class="ktag">${KINDS[k][0]} ${LR(KINDS[k][1],KINDS[k][2])}</span>`:'')(habitOf(CH.id,CH.steps.indexOf(step),choice))}</h3>
-        ${choice.ok?'':`<div class="model">${t('answer')}${LR(good.t,good.tEn)}</div>`}
+        ${choice.ok?'':`<div class="model">${t('answer')}<span${jl(good.tEn)}>${LR(good.t,good.tEn)}</span></div>`}
         ${quoteBtn(good.t)}
         <p>${LR(choice.why,choice.whyEn)}${choice.ok?'':'<br><br>'+LR(good.why,good.whyEn)}</p>
         <button class="btn" id="nextBtn">${t(choice.ok?'next':'nextModel')}</button></div>`;
@@ -6484,7 +6485,7 @@ const habitBox=(str,cls='')=>{ const l=tally(str); if(!l.length) return ''; cons
 const bindHabit=()=>screenEl.querySelectorAll('[data-drill]').forEach(b=>b.onclick=()=>startDrill(b.dataset.drill));
 const RANKS='SABC';
 // 結果の一覧：まちがえた問題には、正解も出す
-const logRows=()=>log.map(l=>`<li><span>${l._ok?'⭕':'❌'}</span><span>${LR(l.title,l.titleEn)}${l._ok?'':(g=>`${l._pick?`<small class="was">✗ ${LR(l._pick.t,l._pick.tEn)}</small>`:''}<small class="now">○ ${LR(g.t,g.tEn)}</small>`)(l.opts.find(o=>o.ok))}</span></li>`).join('');
+const logRows=()=>log.map(l=>`<li><span>${l._ok?'⭕':'❌'}</span><span>${LR(l.title,l.titleEn)}${l._ok?'':(g=>`${l._pick?`<small class="was"${jl(l._pick.tEn)}>✗ ${LR(l._pick.t,l._pick.tEn)}</small>`:''}<small class="now"${jl(g.tEn)}>○ ${LR(g.t,g.tEn)}</small>`)(l.opts.find(o=>o.ok))}</span></li>`).join('');
 const revBtn=()=>log.some(l=>!l._ok)?`<button class="btn" id="toRev">${t('toRev')}</button>`:'';
 const bindRev=()=>{ const b=screenEl.querySelector('#toRev'); if(b) b.onclick=()=>{ abortPlay(); titleScene(); pMode='rev'; RQ=DRILL=null; practice(); }; };
 function finish(){ setRate(1);
@@ -6716,7 +6717,7 @@ function review(){
     if(!RQ){ shell('practice',`${pSeg()}<div class="empty"><div>🎉</div><b>${t('rvNone')}</b><p>${t('rvNoneSub')}</p></div>`,true); bindSeg(); return; }
     const {ch,st,opts,picked,left}=RQ, good=st.opts.find(o=>o.ok);
     shell('practice',`${pSeg()}${DRILL?`<div class="dbar"><b>${drillOf(DRILL.k)[0]} ${LR(drillOf(DRILL.k)[1],drillOf(DRILL.k)[2])}</b><span>${DRILL.i} / ${DRILL.qs.length}</span></div>`:''}<p class="small">${chapLabel(ch)}・${LR(st.title,st.titleEn)}</p><div class="q">${LR(st.q,st.qEn)}</div>
-      <div class="opts">${opts.map((o,j)=>`<button class="opt ${picked?(o.ok?'sel-ok':o===picked?'sel-ng':'dim'):''}" data-j="${j}" ${picked?'disabled':''}><span class="k">${'ABCD'[j]}</span><span>${LR(o.t,o.tEn)}</span></button>`).join('')}</div>
+      <div class="opts">${opts.map((o,j)=>`<button class="opt ${picked?(o.ok?'sel-ok':o===picked?'sel-ng':'dim'):''}" data-j="${j}" ${picked?'disabled':''}><span class="k">${'ABCD'[j]}</span><span${jl(o.tEn)}>${LR(o.t,o.tEn)}</span></button>`).join('')}</div>
       ${picked?`<div class="pres ${picked.ok?'ok':'ng'}"><b>${t(picked.ok?'pRight':'pWrong')}</b><div>${LR(picked.why,picked.whyEn)}</div>${picked.ok?(DRILL?'':`<div class="note">${left?t('rvOnce'):t('rvDone')}</div>`):`<div>${LR(good.why,good.whyEn)}</div>`}
         ${quoteBtn(good.t,ch.id)}<button class="btn" id="pNext">${t('pNext')}</button></div>`:''}`,true);
     bindSeg();
@@ -6746,7 +6747,7 @@ function listen(){
       <div class="lis"><button class="btn lisbtn" id="liPlay" aria-label="${LANG==='en'?'Play the line':'セリフを聞く'}">🔊</button><p>${t(heard?(right?'liRight':'liWrong'):'liQ')}</p></div>
       <div class="opts">${opts.map((o,j)=>`<button class="opt ${heard?(o===a?'sel-ok':o===heard?'sel-ng':'dim'):''}" data-j="${j}" ${heard?'disabled':''}><span class="k">${'ABC'[j]||'D'}</span><span>${rb(o.t)}</span></button>`).join('')}</div>
       ${heard&&judge===null?`<div class="lisq"><b>${t('liJ')}</b><div><button class="btn" data-ju="1">⭕ ${t('liO')}</button><button class="btn ghost" data-ju="0">❌ ${t('liX')}</button></div></div>`:''}
-      ${judge!==null?`<div class="pres ${jr?'ok':'ng'}"><b>${t(jr?'pRight':'pWrong')}</b><div>${t(a.ok?'liWasO':'liWasX')}</div><div>${LR(a.why,a.whyEn)}</div>${a.ok?'':`<div class="note">${t('answer')}${LR(good.t,good.tEn)}</div>`}
+      ${judge!==null?`<div class="pres ${jr?'ok':'ng'}"><b>${t(jr?'pRight':'pWrong')}</b><div>${t(a.ok?'liWasO':'liWasX')}</div><div>${LR(a.why,a.whyEn)}</div>${a.ok?'':`<div class="note">${t('answer')}<span${jl(good.tEn)}>${LR(good.t,good.tEn)}</span></div>`}
         ${a.ok?'':quoteBtn(good.t,ch.id)}<button class="btn" id="pNext">${t('pNext')}</button></div>`:''}`,true);
     bindSeg(); liPlay.onclick=playIt;
     screenEl.querySelectorAll('.opt:not([disabled])').forEach(b=>b.onclick=()=>{ LQ.heard=opts[+b.dataset.j]; const r=LQ.heard===a; if(r) LQ.ok++; sfx(r?'good':'bad',.35); draw(); screenEl.querySelector('.lisq').scrollIntoView({block:'nearest'}); });
@@ -6761,7 +6762,7 @@ function practice(){
   if(!PQ) newPracticeQ();
   const draw=()=>{
     const {v,k,opts,picked}=PQ, done=picked!=null, right=done&&v[k].includes(picked);
-    shell('practice',`${pSeg()}<p class="small">${t('pIntro')}　${t('pScore')} ${pStat.ok} / ${pStat.n}</p>
+    shell('practice',`${pSeg()}<p class="small">${t('pIntro')}　<span style="white-space:nowrap">${t('pScore')} ${pStat.ok} / ${pStat.n}</span></p>
       <div class="pq"><span class="big">${rb(v.base)}</span><span class="mean">${v.en}</span>
         <div class="pto">${LANG==='en'?t('pPrompt')+' ':''}<span class="badge t-${k}">${rb(TYPES[k].ja)}</span> <small>${TYPES[k].en}</small>${LANG==='en'?'':' '+t('pPrompt')}</div></div>
       <div class="opts">${opts.map((o,j)=>{ let c=''; if(done){ if(v[k].includes(o)) c='sel-ok'; else if(o===picked) c='sel-ng'; else c='dim'; }
