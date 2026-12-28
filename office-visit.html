@@ -297,7 +297,7 @@ camera.position.set(1,5.5,10);
 const portrait=()=>innerWidth<innerHeight, dock=()=>innerHeight<=520&&innerWidth>=640;   // dock：横向きのスマホ。選択肢は右側に出す
 function resize(){
   const w=innerWidth,h=innerHeight; renderer.setSize(w,h);
-  camera.aspect=w/h; camera.fov=portrait()?62:42;
+  camera.aspect=w/h; camera.fov=portrait()?62:dock()?52:42;
   // 被写体は画面の中央より少し下に置き、頭の上の吹き出しが見切れないようにする（下の選択パネルとは重なってよい）
   camera.setViewOffset(w,h,0,h*(portrait()?-0.06:0.02),w,h);
   camera.updateProjectionMatrix(); resize.d=1;   // パネルのぶんのずらし（panStep）を、次の描画でかけ直す
