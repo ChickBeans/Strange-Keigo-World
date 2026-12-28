@@ -95,13 +95,14 @@ body.acting .caption{top:auto;bottom:max(76px,calc(env(safe-area-inset-bottom) +
 .chap .rk{margin-left:auto;flex:none;font-weight:800;color:var(--accent);font-size:20px;min-width:22px;text-align:center}
 .rank{font-size:64px;font-weight:800;color:var(--accent2);line-height:1;margin:6px 0}
 .log{list-style:none;padding:0;margin:10px 0 16px;display:grid;gap:6px;font-size:14px}
-.log li{display:flex;gap:8px;background:#fff;border-radius:10px;padding:6px 10px}
+.log li{display:flex;gap:8px;background:#fff;border-radius:10px;padding:6px 10px}.log>li,.log li>*{min-width:0;overflow-wrap:anywhere}.log{grid-template-columns:minmax(0,1fr)}.log li>:first-child{flex:none}
 .stack{display:grid;gap:8px}
 /* ふりがな（rt を隠すだけで切り替え） */
 ruby{ruby-position:over} rt{font-size:.5em;font-weight:500;letter-spacing:0;opacity:.85}
 body.nofuri rt{display:none}
 .bubble{line-height:1.75}
 .caption,.bubble,.q,.opt,.res,.scw,.hint{line-break:strict;word-break:auto-phrase}
+#screen p,#screen li,#screen h1,#screen h2,#screen .tip,#screen td{line-break:strict;word-break:auto-phrase;text-wrap:pretty}body:not(.playing) .hud{visibility:hidden}
 .toggles{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .seg{display:inline-flex;border:2px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
 .seg button{border:0;background:none;padding:6px 11px;font-size:12.5px;font-weight:800;color:var(--muted)}
@@ -6659,7 +6660,7 @@ function words(){
 /* ---------- 練習（言い換え4択） ---------- */
 let PQ=null, pStat={ok:0,n:0};
 // 意味が重なる動詞：どちらでも正しくなってしまうので、まちがいの選択肢には使わない
-const NEAR=[['行く','来る','いる','訪ねる','聞く'],['知る','わかる','思う','受ける'],['食べる','飲む','もらう'],['あげる','くれる'],['見る','確認する']];
+const NEAR=[['行く','来る','いる','訪ねる','聞く'],['知る','わかる','思う','受ける'],['食べる','飲む','もらう'],['あげる','くれる'],['見る','確認する','読む'],['言う','伝える']];
 const KEN_ORDER=['son','ken','son','ken','tei'];
 function newPracticeQ(){
   const last=PQ&&PQ.v; let v,k;
