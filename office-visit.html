@@ -42,6 +42,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 .bubble.tel{background:#2d2a3e;color:#fff}.bubble.tel::after{border-top-color:#2d2a3e}.bubble.tel .who{color:#cfc8e8}
 .bubble.me{background:#fff6e6}.bubble.me::after{display:none}
 #stage{touch-action:none}
+.ff{display:none;place-items:center;position:fixed;z-index:6;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:46px;height:46px;border:0;border-radius:999px;background:var(--paper);color:#6d667c;box-shadow:0 2px 8px rgba(0,0,0,.22)}.playing .ff{display:grid}.playing .panel.show~.ff,.fast .ff{display:none}.ffv{position:fixed;inset:0;z-index:5;display:grid;place-items:center;color:#fff;background:#231f33;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}.fast .ffv{opacity:1;visibility:visible;transition:opacity .08s}
 .povback{display:none;place-items:center;padding:0;color:#a9a3b8}.pov.playing .povback{display:grid}.povback.on{background:var(--accent);color:#fff}
 @media (max-width:480px){.playing .pill{padding:5px 9px;font-size:12px;flex:0 1 auto;max-width:34vw}.playing .meter{padding:5px 7px;min-width:0}.playing .hudbtn{padding:0 7px}.playing .hudbtn,.playing .iconbtn{min-width:32px}.playing .iconbtn{width:32px}}
 #mailEl{position:fixed;left:50%;top:64px;transform:translate(-50%,-14px);width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 90px);overflow:auto;background:#fff;color:#23283a;border-radius:14px;box-shadow:0 14px 40px rgba(20,20,40,.35);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;font-size:15px;line-height:1.9}
@@ -77,7 +78,8 @@ body.acting .caption{top:auto;bottom:max(76px,calc(env(safe-area-inset-bottom) +
 .btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:none}
 .hint{white-space:nowrap;position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);background:rgba(45,42,62,.75);color:#fff;font-size:12px;border-radius:999px;padding:5px 12px;pointer-events:none;transition:opacity .3s}
 .banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 56px);transform:translateX(-50%);background:var(--ok);color:#fff;font-weight:800;border-radius:999px;padding:6px 16px;font-size:14px;transition:opacity .3s;pointer-events:none;white-space:nowrap}
-.caption{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);background:rgba(45,42,62,.88);color:#fff;font-weight:800;border-radius:16px;padding:12px 20px;font-size:17px;text-align:center;pointer-events:none;transition:opacity .4s;max-width:86vw;line-height:1.5}
+.caption{position:fixed;left:50%;top:max(22%,118px);transform:translate(-50%,-50%);background:rgba(45,42,62,.88);color:#fff;font-weight:800;border-radius:16px;padding:12px 20px;font-size:17px;text-align:center;pointer-events:none;transition:opacity .4s;width:max-content;max-width:86vw;box-sizing:border-box;text-wrap:balance;line-height:1.5}
+.pipframe:not([hidden])~.caption{top:38%}
 
 .screen{position:fixed;inset:0;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));background:rgba(207,230,242,.72);}
 .card{width:100%;max-width:460px;background:var(--paper);border-radius:24px;padding:22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.15);max-height:calc(100% - 20px);overflow:auto}
@@ -99,6 +101,7 @@ body.acting .caption{top:auto;bottom:max(76px,calc(env(safe-area-inset-bottom) +
 ruby{ruby-position:over} rt{font-size:.5em;font-weight:500;letter-spacing:0;opacity:.85}
 body.nofuri rt{display:none}
 .bubble{line-height:1.75}
+.caption,.bubble,.q,.opt,.res,.scw,.hint{line-break:strict;word-break:auto-phrase}
 .toggles{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .seg{display:inline-flex;border:2px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
 .seg button{border:0;background:none;padding:6px 11px;font-size:12.5px;font-weight:800;color:var(--muted)}
@@ -268,6 +271,7 @@ body.nofuri rt{display:none}
 <div id="mailEl" lang="ja"></div>
 <div class="hint" id="hint" style="opacity:0"></div>
 <div class="panel" id="panel" role="region" aria-live="polite" aria-label="質問 / Question"><div class="in" id="panelIn"></div></div>
+<div class="ffv"><svg viewBox="0 0 24 24" width="56" height="56" fill="currentColor" aria-hidden="true"><path d="M3 6.2v11.6c0 .9 1 1.4 1.7.9l7.3-5.6v4.7c0 .9 1 1.4 1.7.9l7.8-5.9c.6-.4.6-1.2 0-1.6l-7.8-5.9c-.7-.5-1.7 0-1.7.9v4.7L4.7 5.3C4 4.800 3 5.300 3 6.200z"/></svg></div><button class="ff" id="ffBtn" aria-label="次の問題まで早送り / Skip ahead"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 6.2v11.6c0 .9 1 1.4 1.7.9l7.3-5.6v4.7c0 .9 1 1.4 1.7.9l7.8-5.9c.6-.4.6-1.2 0-1.6l-7.8-5.9c-.7-.5-1.7 0-1.7.9v4.7L4.7 5.3C4 4.800 3 5.300 3 6.200z"/></svg></button>
 <div class="screen" id="screen"><div class="boot" id="boot"><b>STRANGE KEIGO WORLD</b><span lang="ja">お店を準備しています…</span><small>Setting up the shops…</small><i></i></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1689,11 +1693,14 @@ function tw(obj,key,to,ms=500,e=ease){
   return guard(new Promise(r=>TW.push({obj,key,from:obj[key],to,ms:Math.max(ms,1),e,t0:gnow(),r})));
 }
 // 話の中の時計。中断している間は止まる（動き・間・次のセリフが、中断画面の裏で進まないように）
-let PAUSE_T=0, PAUSE_SUM=0; const thawQ=[];
-const gnow=()=>(PAUSE_T||performance.now())-PAUSE_SUM;
+let PAUSE_T=0, CLK=0, CLK0=performance.now(), RATE=1; const thawQ=[], waitQ=new Set();
+const gnow=()=>CLK+((PAUSE_T||performance.now())-CLK0)*RATE;
 const freeze=()=>{ if(!PAUSE_T) PAUSE_T=performance.now(); };
-const thaw=()=>{ if(!PAUSE_T) return; PAUSE_SUM+=performance.now()-PAUSE_T; PAUSE_T=0; for(const f of thawQ.splice(0)) f(); };
-const wait=ms=>{ const end=gnow()+ms; return guard(new Promise(r=>{ const f=()=>{ if(PAUSE_T){ thawQ.push(f); return; } const left=end-gnow(); if(left>4) setTimeout(f,left); else r(); }; setTimeout(f,ms); })); };
+const thaw=()=>{ if(!PAUSE_T) return; CLK=gnow(); CLK0=performance.now(); PAUSE_T=0; for(const f of thawQ.splice(0)) f(); };
+const wait=ms=>{ const end=gnow()+ms; return guard(new Promise(r=>{ const f=()=>{ if(PAUSE_T){ thawQ.push(f); return; } const left=end-gnow(); if(left>4) setTimeout(f,left/RATE); else{ waitQ.delete(f); r(); } }; waitQ.add(f); setTimeout(f,ms/RATE); })); };
+// 早送り：次の問題（か解説）まで、話の時計を速く進める。画面が速く動くと酔うので、その間は幕を下ろす
+function setRate(r){ if(RATE===r) return; CLK=gnow(); CLK0=PAUSE_T||performance.now(); RATE=r; document.body.classList.toggle('fast',r>1); }
+function fastOn(){ if(RATE>1||PAUSE_T) return; setRate(14); speakSeq++; hush(); if(skipper) skipper(); for(const f of [...waitQ]) f(); }
 const all=(...a)=>Promise.all(a);
 const D=Math.PI/180;
 
@@ -1972,7 +1979,7 @@ function acOpen(){ try{ AC=AC||new (window.AudioContext||window.webkitAudioConte
 addEventListener('pointerup',acOpen,true);
 const decode=buf=>new Promise((ok,ng)=>{ const p=AC.decodeAudioData(buf,ok,ng); if(p&&p.catch) p.catch(()=>{}); });
 const sfxBuf={};
-async function sfx(name,vol=.5){
+async function sfx(name,vol=.5){ if(RATE>1) return;
   if(!soundOn||!AC||AC.state!=='running') return;
   try{ if(!sfxBuf[name]){ const p=await loadPack('ui.sfx'), at=p&&p.ix[lineKey(name)]; if(!at) return; sfxBuf[name]=await decode(p.buf.slice(at[0],at[0]+at[1])); }
     const n=AC.createBufferSource(), g=AC.createGain(); n.buffer=sfxBuf[name]; g.gain.value=vol; n.connect(g); g.connect(AC.destination); n.start(); }catch(e){}
@@ -2003,6 +2010,7 @@ function envelope(b){ const d=b.getChannelData(0), k=Math.floor(b.sampleRate/30)
 let speakSeq=0;
 const SFX=[[/プルル/,'ring'],[/コンコン/,'knock'],[/ガタン/,'train']];   // （…）だけのセリフは効果音
 async function speak(pack,text,p){
+  if(RATE>1) return;
   if(!soundOn) return;
   const my=++speakSeq;
   if(!bareLine(text)){ const f=SFX.find(([re])=>re.test(text)); if(f) await playClip('ui.sfx',f[1],my); return; }
@@ -2039,7 +2047,7 @@ function talkLog(back){
   draw(); rerender=draw;
 }
 async function say(p,text,who){
-  if(povHero&&p!==povHero&&p.visible&&!(pip&&p===pip.actor)&&!inPov(p,.12)){ SPEAKER=povTgt=p; const t0=performance.now(); while(povHero&&!inPov(p,.12)&&performance.now()-t0<900) await wait(40); }
+  if(povHero&&p!==povHero&&p.visible&&!(pip&&p===pip.actor)&&!inPov(p,.12)){ SPEAKER=povTgt=p; const t0=gnow(); while(povHero&&!inPov(p,.12)&&gnow()-t0<900) await wait(40); }
   if(Array.isArray(text)) text=(MAD===0&&score>=65&&text[3])||text[Math.min(MAD<1?0:MAD<3?1:2,2)];
   SPEAKER=p; p.talking=true; if(text.length>6) gesture(p);
   if(CH&&!ACTING&&bareLine(text)) TALK.push({w:Array.isArray(who)?who:[p.name,p.nameEn],t:text,p,me:isHero(p),m:banner.style.opacity==='1',x:TALKNG&&isHero(p)});
@@ -2153,8 +2161,9 @@ function setPov(on){ POV=on; store.set('skw-pov',on?'1':'0'); povOff(); document
   stage.addEventListener('pointermove',e=>{ if(!dragging) return; const dx=e.clientX-sx, dy=e.clientY-sy; if(Math.hypot(dx,dy)>8) mv=true; if(mv){ dragY=clampN(oy+dx*.0045,-1.9,1.9); dragP=clampN(op-dy*.0035,-.7,.7); } });
   const up=e=>{ if(!dragging) return; dragging=false; if(!mv&&e.type==='pointerup'&&skipper) skipper(); }; stage.addEventListener('pointerup',up); stage.addEventListener('pointercancel',up); }
 addEventListener('keydown',e=>{ if((e.key==='r'||e.key==='R')&&!e.ctrlKey&&!e.metaKey&&POV&&screenEl.hidden&&!/INPUT|TEXTAREA/.test(e.target.tagName)) povReset(); if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  // 1〜4・A〜D で答える、Esc で中断・再開
+  // 1〜4・A〜D で答える、→ で早送り、Esc で中断・再開
   if(panel.classList.contains('show')&&!e.repeat){ const O=panelIn.querySelectorAll('.opt'), j='1234'.indexOf(e.key)>=0?+e.key-1:'abcd'.indexOf(e.key.toLowerCase()); if(e.key.length===1&&O[j]){ e.preventDefault(); O[j].click(); return; } }
+  if(e.key==='ArrowRight'&&inPlay()&&screenEl.hidden&&!panel.classList.contains('show')&&!e.repeat){ fastOn(); return; }
   if(e.key==='Escape'&&inPlay()&&!e.repeat){ if(screenEl.hidden) pauseMenu(); else { const b=document.getElementById('pResume'); if(b) b.click(); } }
   if((e.key==='v'||e.key==='V')&&inPlay()&&screenEl.hidden&&!/INPUT|TEXTAREA/.test(e.target.tagName)) setPov(!POV); });
 
@@ -6254,7 +6263,7 @@ function ask(step,i,n){
         <div class="opts">${opts.map((o,j)=>`<button class="opt" data-j="${j}"><span class="k">${'ABCD'[j]}</span><span>${LR(o.t,o.tEn)}</span></button>`).join('')}</div>`;
       fitPanel(); panelIn.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ hidePanel(); povReset(); res(opts[+b.dataset.j]); });
     };
-    draw(); rerender=draw; panel.classList.add('show');
+    setRate(1); draw(); rerender=draw; panel.classList.add('show');
   });
 }
 function result(step,choice){
@@ -6268,14 +6277,14 @@ function result(step,choice){
         <button class="btn" id="nextBtn">${t(choice.ok?'next':'nextModel')}</button></div>`;
       nextBtn.onclick=()=>{ hidePanel(); povReset(); res(); };
     };
-    draw(); rerender=draw; panel.classList.add('show'); panelIn.scrollTop=0; nextBtn.focus({preventScroll:true});
+    setRate(1); draw(); rerender=draw; panel.classList.add('show'); panelIn.scrollTop=0; nextBtn.focus({preventScroll:true});
   });
 }
 const stateOf=(ch,st)=>({...(ch.base||{}),...st.state});
 // 進行中の話を止めて、画面をまっさらにする
 function abortPlay(){
   DOORQ={};
-  GEN++; thaw(); TW=[]; skipper=null; SPEAKER=null; for(const k in ACTORS) ACTORS[k].talking=false;
+  GEN++; thaw(); setRate(1); waitQ.clear(); TW=[]; skipper=null; SPEAKER=null; for(const k in ACTORS) ACTORS[k].talking=false;
   for(const el of [...tags.keys()]) untag(el);
   speakSeq++; hush();
   hintEl.style.opacity=0; captionEl.style.opacity=0; banner.style.opacity=0; mailEl.classList.remove('on');
@@ -6422,7 +6431,7 @@ async function zeroEvent(ch,st){
   await caption('辞令：田中を 南極支店 勤務とする',"Notice: Tanaka is transferred to the Antarctica branch.",2600); await faint(h);
   return ['南極支店へ','Off to Antarctica'];
 }
-function finishZero(ending){   // 引数を title にすると、ホームへ戻る title() が呼べなくなる
+function finishZero(ending){ setRate(1);   // 引数を title にすると、ホームへ戻る title() が呼べなくなる
   sfx('zero',.45); clearSave();
   setPip(null); setPlaying(false);
   const draw=()=>{
@@ -6467,7 +6476,7 @@ const RANKS='SABC';
 const logRows=()=>log.map(l=>`<li><span>${l._ok?'⭕':'❌'}</span><span>${LR(l.title,l.titleEn)}${l._ok?'':(g=>`${l._pick?`<small class="was">✗ ${LR(l._pick.t,l._pick.tEn)}</small>`:''}<small class="now">○ ${LR(g.t,g.tEn)}</small>`)(l.opts.find(o=>o.ok))}</span></li>`).join('');
 const revBtn=()=>log.some(l=>!l._ok)?`<button class="btn" id="toRev">${t('toRev')}</button>`:'';
 const bindRev=()=>{ const b=screenEl.querySelector('#toRev'); if(b) b.onclick=()=>{ abortPlay(); titleScene(); pMode='rev'; RQ=DRILL=null; practice(); }; };
-function finish(){
+function finish(){ setRate(1);
   sfx('clear',.4); clearSave();
   setPip(null); setPlaying(false);
   const n=log.filter(l=>l._ok).length;
@@ -6865,7 +6874,7 @@ document.addEventListener('click',e=>{ const q=e.target.closest('[data-quote]');
 
 soundBtn.onclick=()=>{ soundOn=!soundOn; soundBtn.textContent=soundOn?'🔊':'🔇'; if(!soundOn) hush(); };
 langBtn.onclick=()=>setLang(LANG==='en'?'ja':'en');
-pauseBtn.onclick=()=>pauseMenu(); povBtn.onclick=()=>setPov(!POV); povBack.onclick=()=>povReset();
+pauseBtn.onclick=()=>pauseMenu(); povBtn.onclick=()=>setPov(!POV); povBack.onclick=()=>povReset(); ffBtn.onclick=()=>{ if(screenEl.hidden) fastOn(); };
 furiBtn.onclick=()=>setFuri(!FURI);
 setQ(QL); applyLangUI();
 BOOT=false; paintPlan(); title();
